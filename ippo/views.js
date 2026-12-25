@@ -6,6 +6,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const N=id=>`https://app.notion.com/p/${id}`;
 const notion=id=>`<a class="nl" href="${N(id)}" target="_blank" rel="noopener">Notion ↗</a>`;
 const react=(m,a)=>window.pal?.react(m,a);
+
 const today=new Date().toDateString();
 /* qué cuenta como hábito: seis de cada día, cada uno con su meta */
 const HB=[['gym','Ejercicio','運動','#e8603f','1 rutina'],['ingles','Inglés','英語','#3f6fe8','1 práctica'],['japones','Japonés','日本語','#d23c48','1 práctica'],['gestion','Informarme','情報','#b98a1e','1 fuente al día'],['libro','Lectura','読書','#a0663a','10 páginas'],['agua','Agua','水','#1f97c4','8 vasos']];
@@ -72,10 +73,11 @@ const yts=q=>`https://www.youtube.com/results?search_query=${encodeURIComponent(
 const tik=q=>`https://www.tiktok.com/search?q=${encodeURIComponent(q)}`;
 const YT='https://www.youtube.com/',PLAY='https://play.google.com/store/apps/details?id=',IOS='https://apps.apple.com/app/id';
 const ext=(u,t,c='')=>`<a class="${c}" href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const OS=/Android/.test(navigator.userAgent)?'android':/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1?'ios':'';
 /* «lo hice»: marca el hábito de la sala (y con eso llega a Notion) */
 const did=n=>{if(!['gym','ingles','japones','libro','agua'].includes(room))return'';const on=store.get('did-'+today,[]).includes(n);return`<button class="did" data-did="${esc(n)}" aria-pressed="${on}" aria-label="Lo hice: ${esc(n)}">✓</button>`};
 /* app: nombre, para qué, Android, iPhone/iPad */
-const app=([ico,n,d,a,i])=>`<li class="lk"><i>${ico}</i><div><b>${n}</b><small>${d}</small></div><span class="os">${a?ext(PLAY+a,'Android'):''}${i?ext(IOS+i,'iPhone'):''}</span>${did(n)}</li>`;
+const app=([ico,n,d,a,i])=>`<li class="lk"><i>${ico}</i><div><b>${n}</b><small>${d}</small></div><span class="os">${a&&OS!=='ios'?ext(PLAY+a,OS?'Abrir':'Android'):''}${i&&OS!=='android'?ext(IOS+i,OS?'Abrir':'iPhone · iPad'):''}</span>${did(n)}</li>`;
 /* enlace: icono, nombre, detalle, url */
 const lk=([ico,n,d,u])=>`<li class="lk">${ext(u,`<i>${ico}</i><div><b>${n}</b><small>${d}</small></div><span class="arrow">↗</span>`)}${did(n)}</li>`;
 const list=(title,items,f=lk)=>`<section>${title?`<h3 class="sub">${title}</h3>`:''}<ul class="lks">${items.map(f).join('')}</ul></section>`;
@@ -92,7 +94,7 @@ casa:()=>list('Calistenia',[['▶️','Calistenia para empezar','Lista de videos
  +list('Con una silla',[['▶️','Cuerpo completo en silla','Video guiado',YT+'watch?v=gD14hSNBT7M'],['▶️','Chair Fit Camp','Canal de rutinas en silla',YT+'@chairfitcamp'],['🎵','TikTok: con silla','Videos cortos',tik('ejercicios con silla en casa')]]),
 comida:()=>list('App',[['🥗','Fitia','Cuenta calorías y arma tu plan (peruana)','com.nutrition.technologies.Fitia','1448277011']],app)
  +list('Desayunos rápidos',[['🍳','Huevo con arroz','Video de la receta',YT+'watch?v=F68SWl3TXGU'],['🥣','3 desayunos saludables','Video',YT+'watch?v=4iZCn5HeAcg']])};
-const gymRoom=()=>{if(!GYMLINKS[tab])tab='apps';return top('運動','Ejercicio',notion('44036afd86858129a329d50b8b51c1ed'))+mascot('gym')+`<div class="col wide">${doneBtn('gym')}${tabs(GYMTABS,tab)}</div><div class="col wide">${GYMLINKS[tab]()}</div>`};
+const gymRoom=()=>{if(!GYMLINKS[tab])tab='apps';return top('運動','Ejercicio',notion('44036afd86858129a329d50b8b51c1ed'))+`<div class="col wide">${doneBtn('gym')}${tabs(GYMTABS,tab)}</div><div class="col wide">${GYMLINKS[tab]()}</div>`};
 
 const PROMPT={ingles:"Act as my friendly English conversation partner. Talk with me about my day, one short question at a time. After each of my answers, correct my mistakes briefly and give me a more natural way to say it.",
 japones:"Sé mi compañero de conversación en japonés para principiante. Hazme una pregunta corta a la vez, con kana, romaji y traducción al español. Corrige mis errores en pocas palabras."};
@@ -115,20 +117,41 @@ function infoRoom(){const g=INFO.find(x=>x[0]===tab)||INFO[0];tab=g[0];const l=l
  ${tab==='gestion'?`<a class="go ghost" href="${PDFS}" target="_blank" rel="noopener">📚 Mis PDF de Gestión</a>`:''}
  <p class="mut">${l.length?`Hoy: ${l.length} ${l.length===1?'fuente vista':'fuentes vistas'}.`:'Toca «Visto» cuando termines.'}</p></div>`}
 
-/* la mascota acompaña la meta: con sed, a medias o feliz */
+/* cada cuarto tiene a su gato haciendo su papel (renders de r3d/rooms.py) */
 const d0=new Date(),HAT=d0.getMonth()===11||(d0.getMonth()===0&&d0.getDate()<=6)?'_hat':'';
-const BIG=new Image;BIG.src=`img/a/big${HAT}.webp`;
-function mood(kind){if(kind==='agua'){const n=store.get('water-'+today,0);return n<3?['sed','Tengo sed… ¿un vaso? 🥵',[14,15]]:n<6?['medio','Vamos bien, sigue 💧',[0,1,2,3,4,5,6,7]]:['feliz',n>=8?'¡Los 8! Estoy feliz 🎉':'¡Ya casi! 😺',[9,10,11,12,13]]}
- const done=window.ippoHabits?.get().gym;return done?['feliz','¡Entrenaste! Estoy orgulloso 💪',[9,9,10,11,12,13]]:['medio','¿Entrenamos? Yo te acompaño 🐾',[0,1,2,3,4,5,6,7,8]]}
-const mascot=kind=>`<div class="col wide"><div class="mascot" data-kind="${kind}"><canvas width="384" height="384" role="img" aria-label="Tu gato"></canvas><p>${mood(kind)[1]}</p></div></div>`;
-let mt=0;setInterval(()=>{const m=document.querySelector('.view:not([hidden]) .mascot');if(!m||document.hidden||!BIG.complete||!BIG.naturalWidth)return;const[st,,f]=mood(m.dataset.kind),i=f[mt++%f.length],w=BIG.naturalWidth/8,g=m.firstChild.getContext('2d');m.dataset.st=st;g.clearRect(0,0,384,384);g.drawImage(BIG,i%8*w,(i/8|0)*w,w,w,0,0,384,384)},260);
+const SAY={gym:['¡Una más! 💪','Yo cargo, tú cuentas','Fuerza, con calma'],ingles:['Hello! 👋','Repeat after me','Let\'s talk!'],japones:['こんにちは','一歩一歩','がんばって!'],gestion:['¿Qué pasó hoy?','Hmm… interesante 📈','Cinco minutos bastan'],libro:['Una página más','Shh… estoy leyendo','本が好き'],agua:['Glu, glu 💧','¡Salud!','Otro vaso'],musica:['♪ Do, re, mi','Toca conmigo','♫'],pintar:['¿Te gusta?','Un poco de azul…','Sin apuro'],mente:['Inhala… 🌸','Exhala…','Aquí y ahora'],cierre:['Zzz…','Buen trabajo hoy 🌙','Mañana seguimos']};
+let cheerUntil=0,bubble='',bubbleUntil=0;const SHEETS={};
+function sheet(kind){let i=SHEETS[kind];if(!i){i=SHEETS[kind]=new Image;i.onload=()=>paintCat(true);i.onerror=()=>{i.onerror=null;i.src=`img/room/${kind}_hat.webp`};i.src=`img/room/${kind}${HAT}.webp`}return i}
+/* qué hace y qué dice según cómo va la meta */
+function mood(kind){const h=window.ippoHabits?.get()||{},cheer=Date.now()<cheerUntil,C=[8,9,10,11];
+ if(kind==='cierre')return{f:cheer?[0]:[0,1,2,3,4,5],ms:520,st:'',say:'Ya es hora de descansar 🌙'};
+ if(kind==='agua'){const n=store.get('water-'+today,0);
+  if(cheer)return{f:[0,1,2,3,4,5,6,7],ms:170,st:'feliz',say:''};
+  return n<2?{f:[12,13],ms:650,st:'sed',say:'Tengo sed… ¿un vaso?'}:n<8?{f:[0,1,2,3,4,5,6,7],ms:300,st:'',say:`Van ${n} de 8, sigamos`}:{f:C,ms:220,st:'feliz',say:'¡Los 8! Estoy feliz 🎉'}}
+ const done=kind==='gestion'?h.gestion:h[kind];
+ const say={gym:'¿Entrenamos? Yo te acompaño',ingles:'¿Practicamos un rato?',japones:'Hoy toca escribir 日',gestion:'Leamos las noticias',libro:'¿Qué estamos leyendo?',musica:'¿Tocamos algo?',pintar:'¿Pintamos?',mente:'Respira conmigo'}[kind];
+ return{f:cheer?C:[0,1,2,3,4,5,6,7],ms:cheer?150:kind==='gym'?190:kind==='mente'?380:260,st:done?'feliz':'',say:done?'¡Hecho hoy! Estoy orgulloso':say}}
+const catHTML=kind=>`<div class="col wide catcol"><button class="stage" data-cat="${kind}" aria-label="Tu gato. Tócalo"><p class="bubble"></p><canvas width="720" height="720"></canvas></button></div>`;
+let lastKey='';
+function paintCat(force){const b=document.querySelector('.view:not([hidden]) .stage');if(!b||document.hidden)return;const kind=b.dataset.cat,img=sheet(kind),m=mood(kind),i=m.f[Math.floor(Date.now()/m.ms)%m.f.length],text=Date.now()<bubbleUntil?bubble:m.say;
+ const p=b.firstChild;if(p.textContent!==text)p.textContent=text;b.dataset.st=m.st;
+ const c=b.lastChild;if(!img.complete||!img.naturalWidth)return;const key=kind+i;if(!force&&key===lastKey&&c.dataset.done)return;lastKey=key;c.dataset.done=1;
+ const w=img.naturalWidth/4,g=c.getContext('2d');g.clearRect(0,0,720,720);g.imageSmoothingQuality='high';g.drawImage(img,i%4*w,(i/4|0)*w,w,w,0,0,720,720)}
+setInterval(paintCat,90);
+function cheer(m){cheerUntil=Date.now()+2600;if(m){bubble=m;bubbleUntil=cheerUntil}paintCat()}
+window.pal={react(m,a){const on=document.querySelector('.view:not([hidden]) .stage');if(on){if(a==='love'||a==='swat')cheer(m);else if(m){bubble=m;bubbleUntil=Date.now()+2600}}else if(a==='love')window.ippo3d?.cheer()},leap(){cheer()},talk(m){bubble=m;bubbleUntil=Date.now()+2600}};
 function burst(el){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=el.getBoundingClientRect();for(let i=0;i<14;i++){const p=document.createElement('i');p.className='petal';p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${['#f4a9bb','#ffd66b','#8fc3e6','#fbe0e6'][i%4]}`;document.body.append(p);const a=Math.random()*6.28,d=30+Math.random()*80;p.animate([{opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(220deg)`,opacity:0}],{duration:750}).onfinish=()=>p.remove()}}
+
+/* fondo japonés dibujado en vectores: nítido en cualquier pantalla */
+const art=c=>{const wave=[0,40,80,120,160,200,240,280,320,360,400].map(x=>[28,20,12].map(r=>`<circle cx='${x}' cy='232' r='${r}'/>`).join('')).join('')+[20,60,100,140,180,220,260,300,340,380].map(x=>[28,20,12].map(r=>`<circle cx='${x}' cy='246' r='${r}'/>`).join('')).join('');
+ return`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 240' preserveAspectRatio='xMidYMax slice'><rect width='400' height='240' fill='${c}' opacity='.16'/><circle cx='84' cy='70' r='40' fill='${c}' opacity='.55'/><path d='M-20 214 C60 196 96 120 128 92 L152 92 C184 120 232 196 320 214 Z' fill='${c}' opacity='.3'/><path d='M128 92 L152 92 L172 116 L158 110 L148 120 L138 108 L126 118 L110 112 Z' fill='#fff' opacity='.9'/><g fill='${c}' fill-opacity='.14' stroke='${c}' stroke-opacity='.55' stroke-width='2'>${wave}</g></svg>`)}")`};
+const TONE={gym:'#d0562f',ingles:'#3f68d8',japones:'#c23b49',gestion:'#b0851f',libro:'#9a6030',agua:'#1f8fbf',musica:'#7a52bd',pintar:'#d9822b',mente:'#3f8f68',cierre:'#6c5fc4'};
 
 /* lectura de libros y agua */
 function bookRoom(){const pg=store.get('pages-'+today,0),b=store.get('book','');
  return top('読書','Lectura')+`<div class="col wide">${doneBtn('libro')}</div><div class="col"><section><input class="tom" id="booktitle" placeholder="📕 ¿Qué libro estás leyendo?" value="${esc(b)}"><div class="big-num">${pg}<small> / 10 págs</small></div><div class="pbar"><i style="width:${Math.min(100,pg*10)}%"></i></div><div class="two"><button class="go" data-pg="5">+5 páginas</button><button class="go ghost" data-pg="-5">−5</button></div></section></div>
  <div class="col">${list('App',[['⏱️','Bookly','Cronometra y anota lo que lees','com.twodoor.bookly','1085047737']],app)}${list('Mis libros',[['📚','Mi sala de lectura','Tus PDF',PDFS],['🗂️','Folio','Tu estantería',FOLIO]])}</div>`}
-function waterRoom(){const n=store.get('water-'+today,0);return top('水','Agua',notion('44036afd86858129a329d50b8b51c1ed'))+mascot('agua')+`<div class="col wide"><section><div class="big-num">${n}<small> / 8 vasos</small></div><div class="glasses">${[...Array(8)].map((_,i)=>`<button class="${i<n?'on':''}" data-water="${i+1}" aria-label="Vaso ${i+1}">${i<n?'':'+'}</button>`).join('')}</div></section>
+function waterRoom(){const n=store.get('water-'+today,0);return top('水','Agua',notion('44036afd86858129a329d50b8b51c1ed'))+`<div class="col wide"><section><div class="big-num">${n}<small> / 8 vasos</small></div><div class="glasses">${[...Array(8)].map((_,i)=>`<button class="${i<n?'on':''}" data-water="${i+1}" aria-label="Vaso ${i+1}">${i<n?'':'+'}</button>`).join('')}</div></section>
  ${list('Si quieres recordatorios',[['💧','WaterMinder','Avisos para tomar agua','','653031147'],['🦙','Waterllama','Retos con dibujos','','1454778585']],app)}</div>`}
 
 /* ---------- gráfico 3D que se gira con el dedo ---------- */
@@ -142,22 +165,22 @@ function chart(){const c=$('chart');if(!c)return;const dpr=Math.min(2,devicePixe
  for(const b of bars){const r=.62,z=.15+b.n*.55,c0=HB[b.h][3],q=[[-r,-r],[r,-r],[r,r],[-r,r]].map(([dx,dy])=>[b.x+dx,b.y+dy]);
   const faces=[0,1,2,3].map(i=>{const a=q[i],d=q[(i+1)%4];return{a,d,depth:(a[0]+d[0])*sy+(a[1]+d[1])*cy,k:[.62,.8,.7,.54][i]}}).sort((m,n)=>m.depth-n.depth);
   for(const f of faces)poly([P(...f.a,0),P(...f.d,0),P(...f.d,z),P(...f.a,z)],shade(c0,f.k));
-  poly(q.map(p=>P(...p,z)),c0);const[u,v]=P(b.x,b.y,z);g.textAlign='center';g.fillStyle=getComputedStyle(c).color;g.font='700 15px "Zen Maru Gothic",sans-serif';g.fillText(b.n+'/7',u,v-20);g.font='13px sans-serif';g.fillText(HB[b.h][2],u,v-5)}}
+  poly(q.map(p=>P(...p,z)),c0);const[u,v]=P(b.x,b.y,z);g.textAlign='center';g.fillStyle=getComputedStyle(c).color;g.font='700 15px "Zen Kaku Gothic New",sans-serif';g.fillText(b.n+'/7',u,v-20);g.font='13px sans-serif';g.fillText(HB[b.h][2],u,v-5)}}
 
 /* ---------- vistas ---------- */
 function hcard([id,name,jp,c,goal],h){const done=!!window.ippoHabits?.get()[id];let streak=done?1:0;for(let a=1;a<60&&hist(h,a);a++)streak++;
- return`<div class="hab${done?' on':''}" style="--c:${c};--img:url(img/u/${id}.webp)"><button class="open" data-room="${id}"><b>${jp}</b><span class="n">${name}</span><small>${goal} · 🔥${streak}</small></button>
+ return`<div class="hab${done?' on':''}" style="--c:${TONE[id]};--art:${art(TONE[id]).replace(/"/g,'&quot;')}"><button class="open" data-room="${id}"><span class="pic"><img src="img/room/card-${id}.webp" alt="" loading="lazy"></span><b>${jp}</b><span class="n">${name}</span><small>${goal} · 🔥 ${streak}</small></button>
  <button class="tick" data-tick="${id}" aria-pressed="${done}" aria-label="${name} hecho">✓</button><div class="week">${[...Array(7)].map((_,i)=>`<i class="${hist(h,6-i)?'on':''}"></i>`).join('')}</div></div>`}
 let statsOpen=false;
 function dashboard(){const t=dayCount(0)/NH,w=[...Array(7)].reduce((a,_,d)=>a+dayCount(d),0)/(7*NH);
  return`<div class="col wide"><div class="cards">${HB.map(hcard).join('')}</div></div>
- <div class="col"><h3 class="sub">Por gusto, sin meta diaria</h3><div class="extras">${[['musica','音楽','Música'],['pintar','絵','Pintar'],['mente','心体','Mente y cuerpo']].map(([k,j,n])=>`<button data-room="${k}" style="--img:url(img/u/${k}.webp)"><b>${j}</b><span>${n}</span></button>`).join('')}</div></div>
+ <div class="col"><h3 class="sub">Por gusto, sin meta diaria</h3><div class="extras">${[['musica','音楽','Música'],['pintar','絵','Pintar'],['mente','心体','Mente y cuerpo']].map(([k,j,n])=>`<button data-room="${k}" style="--c:${TONE[k]}"><img src="img/room/card-${k}.webp" alt="" loading="lazy"><b>${j}</b><span>${n}</span></button>`).join('')}</div></div>
  <div class="col wide"><details class="stats"${statsOpen?' open':''}><summary>📊 Mis estadísticas</summary><div>
  <section class="kpis">${ring(t,'#e8962a','hoy',dayCount(0)+'/'+NH)}${ring(w,'#2f9e7d','semana',Math.round(w*100)+'%')}${ring(Math.min(1,racha()/21),'#e0527a','racha',racha()+'🔥')}</section>
  <section class="chartbox"><canvas id="chart" aria-label="Gráfico 3D de hábitos de la semana. Arrastra para girarlo."></canvas><p>↔ gira con el dedo</p></section>
  <section><div class="month">${[...Array(28)].map((_,i)=>`<i style="--a:${dayCount(27-i)/NH}"></i>`).join('')}</div><p class="mut">Últimas 4 semanas${S.on?' · de tu Notion':' · datos de ejemplo'}</p></section></div></details></div>`}
 
-const top=(j,n,link)=>`<div class="col wide"><div class="roomtop" style="--img:url(img/u/${room}.webp)"><button data-room="" aria-label="Volver a Hábitos">‹</button><div><h2>${j}</h2><span>${n}</span></div>${link||''}</div></div>`;
+const top=(j,n,link)=>`<div class="col wide"><div class="roomtop" style="--c:${TONE[room]};--art:${art(TONE[room]).replace(/"/g,'&quot;')}"><button data-room="" aria-label="Volver a Hábitos">‹</button><div><h2>${j}</h2><span>${n}</span></div>${link||''}</div></div>`;
 const NOTES=[['Do','ド',261.6],['Re','レ',293.7],['Mi','ミ',329.6],['Fa','ファ',349.2],['Sol','ソ',392],['La','ラ',440],['Si','シ',493.9],['Do','ド',523.3]];
 const BLACK=[[0,277.2],[1,311.1],[3,370],[4,415.3],[5,466.2]];
 const ROOM={gym:gymRoom,ingles:ingRoom,japones:japRoom,gestion:infoRoom,libro:bookRoom,agua:waterRoom,
@@ -171,7 +194,7 @@ const BOOKS=[['hon','Libro actual','本','#2f6f5e',42],['jp','Japonés I','日',
 const PAPERS=[['Gestión','#9b2f2a'],['New York Times','#1d1f26'],['Wall Street Journal','#27395a']];
 const COURSES=[['SAP','#1f6fb2',['Navegación','Módulo MM','Módulo FI','Proyecto final']],['SIGA','#2f8f76',['Catálogo','Requerimientos','Órdenes','Almacén']],['SIAF','#a5662a',['Compromiso','Devengado','Girado','Reportes']]];
 const vol=(k,n,mark,c,kind)=>`<button class="vol" data-book="${k}" data-kind="${kind}" style="--c:${c}" aria-label="${n}"><span class="v3"><span class="vs">${n}</span><span class="vf"><em>${mark}</em><strong>${n}</strong></span><span class="vt"></span></span></button>`;
-function library(){return`<div class="col wide"><div class="shelfroom">
+function library(){return catHTML('libro')+`<div class="col wide"><div class="shelfroom">
  <div class="stand">${BOOKS.map(([k,n,m,c])=>vol(k,n,m,c,'book')).join('')}</div><div class="board"></div>
  <div class="stand">${PAPERS.map(([n,c],i)=>vol('p'+i,n,'新',c,'paper')).join('')}</div><div class="board"></div>
  <div class="stand">${COURSES.map(([n,c])=>vol(n,n,'授',c,'course')).join('')}</div><div class="board"></div></div></div>
@@ -186,7 +209,7 @@ function openBook(btn){const k=btn.dataset.book,kind=btn.dataset.kind,name=btn.g
   if(t.dataset.read){const r=store.get('read',{});r[k]=!r[k];store.set('read',r);t.textContent=r[k]?'Leído ✓':'Ya lo leí';if(r[k]){bell();react('¡Bien leído!');window.ippoHabits?.set(kind==='paper'?'gestion':'libro')}}
   if(t.dataset.mod){const key='mod-'+t.dataset.c,d=store.get(key,[]),on=!d.includes(t.dataset.mod);store.set(key,on?[...d,t.dataset.mod]:d.filter(x=>x!==t.dataset.mod));t.setAttribute('aria-pressed',on);if(on){bell();react('¡Avanzas!','love')}}}}
 
-function closing(){const c=store.get('close-'+today,{}),row=S.habitRow()||{};if(row['Ánimo'])c.mood=Object.keys(S.MOOD).find(k=>S.MOOD[k]===row['Ánimo'])||c.mood;if(c.best===undefined&&row['Lo mejor de hoy'])c.best=row['Lo mejor de hoy'];return`<div class="col wide"><div class="moon"></div></div><div class="col">
+function closing(){const c=store.get('close-'+today,{}),row=S.habitRow()||{};if(row['Ánimo'])c.mood=Object.keys(S.MOOD).find(k=>S.MOOD[k]===row['Ánimo'])||c.mood;if(c.best===undefined&&row['Lo mejor de hoy'])c.best=row['Lo mejor de hoy'];return catHTML('cierre')+`<div class="col">
 <section><div class="moods">${[['😄','Genial'],['🙂','Bien'],['😐','Regular'],['😮‍💨','Difícil']].map(([e,n])=>`<button aria-pressed="${c.mood===n}" data-mood="${n}">${e}<span>${n}</span></button>`).join('')}</div></section>
 <section><textarea id="bestday" rows="3" placeholder="⭐ Lo mejor de hoy">${esc(c.best||'')}</textarea></section></div>
 <div class="col"><section>${[0,1,2].map(i=>`<input class="tom" data-i="${i}" placeholder="明日 ${i+1}" value="${esc((c.tom||[])[i]||'')}">`).join('')}<button class="go" id="closeday">🌙 Cerrar el día</button></section></div>`}
@@ -195,11 +218,10 @@ let view='hoy',gymOpen=false,histAsked=false;
 function render(){const v=$('v-'+view);if(view==='hoy')return;
  v.innerHTML=view==='habitos'?(room?ROOM[room]():dashboard()):view==='biblio'?library():closing();
  document.body.dataset.room=view==='habitos'&&room||'';
+ if(view==='habitos'&&room)v.firstElementChild.insertAdjacentHTML('afterend',catHTML(room));lastKey='';paintCat(true);
  if(view==='habitos'&&!room){S.on&&!histAsked&&(histAsked=true,S.history());const d=v.querySelector('details');d.ontoggle=()=>{statsOpen=d.open;d.open&&chart()};statsOpen&&chart()}if($('bodybox')){T.queue=GYM[muscle][1].slice(0,3).map(x=>x[0]);paintGym();const d=v.querySelector('details');d.ontoggle=()=>gymOpen=d.open;d.open=gymOpen}paintTimer()}
 S.onChange(()=>{const a=document.activeElement;if(view!=='hoy'&&!a?.matches('input,textarea')&&T.phase==='idle'&&!document.querySelector('.modal'))render()});
-const HELLO={habitos:'¡A entrenar!',biblio:'¿Qué leemos?',cierre:'Buen trabajo hoy'};
-window.showView=k=>{view=k;room=null;document.body.dataset.view=k;document.body.dataset.room='';document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+k);render();scrollTo(0,0);stopTimer();
- if(k!=='hoy'){setTimeout(()=>react(HELLO[k]),1400);if(Math.random()<.3)setTimeout(()=>window.pal?.leap(),600)}};
+window.showView=k=>{view=k;room=null;document.body.dataset.view=k;document.body.dataset.room='';document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+k);render();scrollTo(0,0);stopTimer();};
 
 let cubeT=0,cubeI=0;
 document.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-hz]');if(k){tone(+k.dataset.hz,.7);$('note').textContent=k.dataset.n;react('♪',Math.random()<.5?'love':'swat')}
@@ -208,8 +230,9 @@ document.addEventListener('pointermove',e=>{if(chartDrag){yaw=chartDrag[1]+(e.cl
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>chartDrag=null));
 addEventListener('resize',()=>view==='habitos'&&!room&&chart());
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-muscle]');if(!t||!t.closest('.view'))return;const d=t.dataset;
+ if(d.cat){const l=SAY[d.cat];cheer(l[Math.random()*l.length|0]);burst(t.lastChild);tone(520+Math.random()*300,.14);return}
  if(d.hz&&e.detail===0){tone(+d.hz);$('note').textContent=d.n}
- if(d.room!==undefined){room=d.room||null;tab='';stopTimer();if(room==='gym'){T.work=40;T.rest=20}if(['musica','pintar','libro'].includes(room)){T.work=room==='libro'?900:600;T.rest=120;T.sets=1;T.queue=[]}render();scrollTo(0,0);if(room)react('¡Vamos!','swat');return}
+ if(d.room!==undefined){room=d.room||null;tab='';stopTimer();if(room==='gym'){T.work=40;T.rest=20}if(['musica','pintar','libro'].includes(room)){T.work=room==='libro'?900:600;T.rest=120;T.sets=1;T.queue=[]}render();scrollTo(0,0);if(room){cheerUntil=0;bubbleUntil=0;paintCat(true)};return}
  if(d.tick){const h=window.ippoHabits,on=!h.get()[d.tick];h.set(d.tick,on);if(on){tone(880,.25);react('¡いいね!','love')}render();return}
  if(d.tab){tab=d.tab;render()}
  if(d.log){const on=!logs().some(x=>x.n===d.log),g=INFO.find(x=>x[0]===tab),it=g[3].find(x=>x[1]===d.log);

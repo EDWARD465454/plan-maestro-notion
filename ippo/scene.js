@@ -2,7 +2,7 @@
 {
 const $=id=>document.getElementById(id),box=$('scene'),stage=$('stage'),cv=$('life'),g=cv.getContext('2d'),fx=$('fx'),w=fx.getContext('2d'),sk=$('stars'),sg=sk.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const N=1400,NH=Math.floor(N*.94),Q=.65; /* se dibuja a 910 px: se ve igual y cuesta la mitad */
+const N=1400,NH=Math.floor(N*.94),Q=Math.min(1,Math.max(.7,Math.min(innerWidth,820)*Math.min(devicePixelRatio||1,3)/1400)); /* tan nítido como la pantalla lo permita */
 cv.width=Math.round(N*Q);cv.height=Math.round(NH*Q);g.setTransform(Q,0,0,Q,0,0);
 /* mundo -> imagen (cámara de r3d/render.py) */
 let rc=1,rs=0; /* giro actual de la maqueta */
@@ -187,7 +187,7 @@ function paint(dt){g.clearRect(0,0,N,NH);if(!key)return;view();stepCat(dt);
 let W=0,H=0;
 new ResizeObserver(()=>{W=box.clientWidth;H=box.clientHeight;const s=Math.min(W*1.06,H/.8);
  stage.style.width=s+'px';stage.style.height=s*.94+'px';stage.style.left=(W-s)/2+'px';stage.style.top=(H-s*.94)/2-s*.03+'px';dirty=true;
- const k=1;sk.width=W;sk.height=H;fx.width=W*k;fx.height=H*k;w.setTransform(k,0,0,k,0,0)}).observe(box);
+ const k=Math.min(2,devicePixelRatio||1);sk.width=W*k;sk.height=H*k;sg.setTransform(k,0,0,k,0,0);fx.width=W*k;fx.height=H*k;w.setTransform(k,0,0,k,0,0)}).observe(box);
 let dirty=true;
 function weather(t){const busy=sky!=='clear'||hot()||light==='noche'||(light!=='noche'&&(key==='fuji'||key==='tokio'));if(!busy&&!dirty){$('flash').style.opacity=0;return}dirty=busy;w.clearRect(0,0,W,H);const k=still?0:t/1000;$('flash').style.opacity=sky==='storm'&&!still&&k%5<.12?.5:0;
  /* las estrellas van en un lienzo DETRÁS de la isla: nunca la atraviesan */
