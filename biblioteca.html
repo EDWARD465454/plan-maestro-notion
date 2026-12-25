@@ -11,12 +11,15 @@ header div{position:absolute;z-index:1;left:20px;bottom:16px}header h1{font-size
 .add.over{background:#a8362d}
 #msg{font-size:13px;color:#ffb3a7;min-height:1.2em;margin-top:6px;text-align:center}
 h2{margin:18px 0 8px;font-size:24px;font-weight:600}h2 small{font-size:13px;color:#b9a98f;font-weight:400;margin-left:8px}
-.shelf{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:26px 14px 0;min-height:290px;border-radius:12px 12px 0 0;background:linear-gradient(#2a1c11,#3b2718)}
+.chip{margin-left:12px;font-size:13px;border:1px solid #4a3b2b;border-radius:999px;padding:4px 12px;vertical-align:middle}
+[hidden]{display:none!important}
+.shelf{display:flex;align-items:flex-end;gap:3px;overflow-x:auto;padding:26px 14px 0;min-height:290px;border-radius:12px 12px 0 0;background:radial-gradient(ellipse 55% 75% at 50% 0,#ffcf8a4d,#0000 70%),repeating-linear-gradient(90deg,#0000 0 118px,#00000030 118px 120px),linear-gradient(#24170e,#4a3120 92%,#2a1b10);box-shadow:inset 0 14px 22px #000a,inset 14px 0 18px -10px #000a,inset -14px 0 18px -10px #000a}
 .plank{height:16px;background:linear-gradient(#a87548,#5e3f26 40%,#2a1b10);border-radius:0 0 6px 6px;box-shadow:0 10px 18px #0009}
 .empty{color:#b9a98f;font-size:14px;align-self:center;margin:0 auto;padding:20px;text-align:center}
 .spine{flex:none;position:relative;border-radius:5px 5px 1px 1px;writing-mode:vertical-rl;padding:14px 4px;font-size:14px;letter-spacing:1px;color:#f3e3bd;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background-image:linear-gradient(90deg,#0007,#fff2 28%,#0000 55%,#0008),repeating-linear-gradient(0deg,#0000 0 2px,#0000000d 2px 3px);box-shadow:2px 0 6px #0008;transition:transform .2s;text-align:left}
 .spine::before,.spine::after{content:"";position:absolute;left:0;right:0;height:3px;background:#d9b65a99}.spine::before{top:8px}.spine::after{bottom:8px}
 .spine:hover{transform:translateY(-10px)}
+.spine{border-top:5px solid #e8dcc0;filter:drop-shadow(5px 0 3px #0008)}
 .front{flex:none;width:170px;height:246px;margin:0 8px;border-radius:2px 7px 7px 2px;background:#eee4cf center/cover;box-shadow:inset 7px 0 9px -6px #000b,8px 10px 20px #000c;position:relative;animation:pull .35s ease-out}
 .front::after{content:"開く · abrir";position:absolute;left:0;right:0;bottom:0;padding:6px;text-align:center;background:#120d0ad9;font-size:13px}
 @keyframes pull{from{transform:translateY(12px) rotateY(60deg);opacity:.3}}
@@ -48,7 +51,8 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <label class="add" id="drop">＋ Agregar PDF (periódicos y libros)<input id="file" type="file" accept="application/pdf,.pdf" multiple hidden></label>
 <button class="add" id="folder" hidden></button>
 <div id="msg" role="status"></div>
-<h2><span lang="ja">新聞</span><small>shinbun · Periódicos</small></h2><div class="shelf" id="papers"></div><div class="plank"></div>
+<button class="add" id="more" hidden></button>
+<h2><span lang="ja">新聞</span><small>shinbun · Periódicos</small><button id="as" class="chip"></button></h2><div class="shelf" id="papers"></div><div class="plank"></div>
 <h2><span lang="ja">本棚</span><small>hondana · Libros</small></h2><div class="shelf" id="books"></div><div class="plank"></div>
 <footer><a href="./">⛩ Mi Hoy</a><a href="gestion.html">📰 Sala de Gestión</a></footer>
 </main>
@@ -83,51 +87,59 @@ async function habit(column){const today=iso(new Date());
  const {h}=await api('/state?today='+today),a=h.filter(r=>String(r['date:Fecha:start']).slice(0,10)===today),row=a.find(r=>r['Día'])||a[0];
  if(row)await api('/update',{page_id:row.url,props:{[column]:'__YES__','📖 Leer':'__YES__'}})}
 /* agregar */
-function guess(name){const title=name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim().slice(0,90);
+function guess(name,path='',when=Date.now()){const title=name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim().slice(0,90);
  const d=name.match(/(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d)/),e=name.match(/(\d\d)[-_. ](\d\d)[-_. ](20\d\d)/);
- let date=d?`${d[1]}-${d[2]}-${d[3]}`:e?`${e[3]}-${e[2]}-${e[1]}`:iso(new Date());if(isNaN(new Date(date)))date=iso(new Date());
- const kind=/gesti[oó]n|times|guardian|peruano|diario|economist|journal|financial|semana econ|nikkei/i.test(name)?'diario':'libro';return{title,date,kind}}
+ let date=d?`${d[1]}-${d[2]}-${d[3]}`:e?`${e[3]}-${e[2]}-${e[1]}`:iso(new Date(when));if(isNaN(new Date(date)))date=iso(new Date(when));
+ const kind=/gesti[oó]n|times|guardian|peruano|diario|economist|journal|financial|semana econ|nikkei|peri[oó]dico/i.test(path+'/'+name)?'diario':'libro';return{title,date,kind}}
 async function cover(doc){const p=await doc.getPage(1),v=p.getViewport({scale:1}),vp=p.getViewport({scale:340/v.width}),c=el('canvas');c.width=vp.width;c.height=vp.height;
  await p.render({canvasContext:c.getContext('2d'),canvas:c,viewport:vp}).promise;return{img:c.toDataURL('image/jpeg',.8),ratio:v.height/v.width}}
-async function add(files){const list=[...files].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!list.length)return say('Elige archivos PDF.');
+async function add(items){const list=items.filter(x=>/pdf$/i.test(x.file.type)||/\.pdf$/i.test(x.file.name));if(!list.length)return say('Elige archivos PDF.');
  navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
- let n=0;const bad=[];for(const f of list){say(`Abriendo ${++n} de ${list.length}…`);
+ let n=0;const bad=[];for(const {file:f,handle,path} of list){say(`Abriendo ${++n} de ${list.length}…`);
   const id=f.name+'·'+f.size;if(await db('meta','readonly',s=>s.get(id)))continue;
-  try{const g=guess(f.name),task=pdfjs.getDocument(pdfOpts(await f.arrayBuffer())),doc=await task.promise,c=await cover(doc);
+  try{const g=guess(f.name,path,f.lastModified),task=pdfjs.getDocument(pdfOpts(await f.arrayBuffer())),doc=await task.promise,c=await cover(doc);
    const m={id,...g,cover:c.img,ratio:c.ratio,pages:doc.numPages,last:0,done:false,added:Date.now()};await task.destroy();
-   await db('files','readwrite',s=>s.put(f,m.id));await save(m);await paint();await toNotion(m)}
+   await db('files','readwrite',s=>s.put(handle||f,m.id));await save(m);await paint();
+   if(Date.now()-new Date(m.date)<3*864e5)await toNotion(m)}
   catch(e){console.error(e);bad.push(f.name)}}
  say(bad.length?`No pude abrir: ${bad.join(', ')}. ¿Tienen clave o están dañados?`:'')}
-const byHand=files=>{const ids=[...files].map(x=>x.name+'·'+x.size);localStorage.setItem('biblioteca-quitados',JSON.stringify((read('biblioteca-quitados')||[]).filter(i=>!ids.includes(i))));add(files)};
+const byHand=files=>{const ids=[...files].map(x=>x.name+'·'+x.size);localStorage.setItem('biblioteca-quitados',JSON.stringify((read('biblioteca-quitados')||[]).filter(i=>!ids.includes(i))));add([...files].map(file=>({file})))};
 $('file').onchange=e=>{byHand(e.target.files);e.target.value=''};
 const drop=$('drop');['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');byHand(e.dataTransfer.files)});
 /* carpeta de OneDrive en este equipo: se elige una vez y los PDF nuevos entran solos */
 const gone=()=>read('biblioteca-quitados')||[];
-let syncing=false;
-async function scan(dir,deep,out){for await(const h of dir.values()){
-  if(h.kind==='file'&&/\.pdf$/i.test(h.name)){try{const f=await h.getFile();if(!gone().includes(f.name+'·'+f.size))out.push(f)}catch(e){console.error(e)}}
-  else if(h.kind==='directory'&&deep>0)await scan(h,deep-1,out)}return out}
+let syncing=false,limit=20;
+async function scan(dir,deep,out,path){for await(const h of dir.values()){
+  if(h.kind==='file'&&/\.pdf$/i.test(h.name)){try{const file=await h.getFile();if(!gone().includes(file.name+'·'+file.size))out.push({file,handle:h,path})}catch(e){console.error(e)}}
+  else if(h.kind==='directory'&&deep>0)await scan(h,deep-1,out,path+'/'+h.name)}return out}
 async function sync(ask){const dir=await db('folder','readonly',s=>s.get('dir'));const b=$('folder');
  if(!dir){b.textContent='📁 Elegir mi carpeta de OneDrive (una sola vez)';return}
  let state=dir.queryPermission?await dir.queryPermission():'granted';if(state!=='granted'&&ask)state=await dir.requestPermission();
  b.textContent=state==='granted'?`📁 ${dir.name} · revisar de nuevo`:`📁 Toca para sincronizar "${dir.name}"`;
  if(state!=='granted'||syncing)return;syncing=true;
- try{const found=await scan(dir,2,[]);if(found.length)await add(found);else say('No hay PDF en esa carpeta todavía.')}catch(e){console.error(e);say('No pude leer la carpeta. Elígela otra vez.');await db('folder','readwrite',s=>s.delete('dir'))}finally{syncing=false}}
+ try{say('Buscando PDF en la carpeta…');const found=(await scan(dir,3,[],dir.name)).sort((a,b)=>b.file.lastModified-a.file.lastModified);
+  const have=new Set(await db('meta','readonly',s=>s.getAllKeys())),fresh=found.filter(x=>!have.has(x.file.name+'·'+x.file.size));
+  if(fresh.length)await add(fresh.slice(0,limit));else say(found.length?'':'No hay PDF en esa carpeta todavía.');
+  const left=Math.max(0,fresh.length-limit);$('more').hidden=!left;$('more').textContent=`Cargar ${Math.min(20,left)} más antiguos (quedan ${left})`}catch(e){console.error(e);say('No pude leer la carpeta. Elígela otra vez.');await db('folder','readwrite',s=>s.delete('dir'))}finally{syncing=false}}
 if(window.showDirectoryPicker){$('folder').hidden=false;
  $('folder').onclick=async()=>{if(await db('folder','readonly',s=>s.get('dir')))return sync(true);
   try{const dir=await showDirectoryPicker({id:'biblioteca'});await db('folder','readwrite',s=>s.put(dir,'dir'));sync(true)}catch(e){if(e.name!=='AbortError')say('No pude abrir la carpeta: '+e.message)}};
+ $('more').onclick=()=>sync(true);
  sync(false);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!flip)sync(false)})}
 /* estantes */
 const CLOTH=['#8f2f27','#243a5e','#2f4f3a','#6e5a2c','#4a2d4f','#7a4a2a','#31484a','#5c1f2b'];
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
 let pulled=null;
 async function paint(){const all=(await db('meta','readonly',s=>s.getAll())).sort((a,b)=>b.added-a.added);
- const papers=all.filter(m=>m.kind==='diario').sort((a,b)=>b.date.localeCompare(a.date)),books=all.filter(m=>m.kind!=='diario');
- $('papers').replaceChildren(...(papers.length?papers.map(m=>{const b=el('button','paper'),i=el('i',m.done?'done':'');i.style.backgroundImage=`url(${m.cover})`;b.append(i,el('span','',m.date.split('-').reverse().join('/')+' · '+m.title));b.title=m.title;b.onclick=()=>openBook(m,i);return b}):[el('div','empty','Aún no hay periódicos. Agrega tu primer PDF de Gestión.')]));
+ const spineAll=localStorage.getItem('biblioteca-lomos')==='1';$('as').textContent=spineAll?'ver como portadas':'ver como libros';
+ $('papers').hidden=$('papers').nextElementSibling.hidden=spineAll;
+ const papers=spineAll?[]:all.filter(m=>m.kind==='diario').sort((a,b)=>b.date.localeCompare(a.date)),books=spineAll?all:all.filter(m=>m.kind!=='diario');
+ $('papers').replaceChildren(...(papers.length?papers.map(m=>{const b=el('button','paper'),i=el('i',m.done?'done':'');i.style.backgroundImage=`url(${m.cover})`;b.append(i,el('span','',m.date.split('-').reverse().join('/')+' · '+m.title));b.title=m.title;b.onclick=()=>openBook(m,i);return b}):[el('div','empty',spineAll?'Están en el estante de abajo, como libros.':'Aún no hay periódicos. Agrega tu primer PDF de Gestión.')]));
  $('books').replaceChildren(...(books.length?books.map(m=>{const h=hash(m.id);
   if(m.id===pulled){const b=el('button','front');b.style.backgroundImage=`url(${m.cover})`;b.setAttribute('aria-label','Abrir '+m.title);b.onclick=()=>openBook(m,b);return b}
-  const b=el('button','spine',m.title);b.style.backgroundColor=CLOTH[h%8];b.style.height=200+h%46+'px';b.style.width=Math.min(66,28+m.pages/12)+'px';b.title=m.title;b.onclick=()=>{pulled=m.id;paint()};return b}):[el('div','empty','Tu estante de libros está vacío.')]))}
+  const b=el('button','spine',m.kind==='diario'?m.date.split('-').reverse().slice(0,2).join('/')+' · '+m.title:m.title);b.style.backgroundColor=CLOTH[h%8];b.style.height=200+h%46+'px';b.style.width=Math.min(66,28+m.pages/12)+'px';b.title=m.title;b.onclick=()=>{pulled=m.id;paint()};return b}):[el('div','empty','Tu estante de libros está vacío.')]))}
+$('as').onclick=()=>{localStorage.setItem('biblioteca-lomos',localStorage.getItem('biblioteca-lomos')==='1'?'0':'1');paint()};
 /* abrir: la portada vuela al centro y se abre */
 async function fly(from,img,ratio){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const r=from.getBoundingClientRect(),h=Math.min(innerHeight*.8,innerWidth*.6*ratio),w=h/ratio,f=el('div');f.id='fly';f.style.backgroundImage=`url(${img})`;document.body.append(f);
@@ -139,7 +151,7 @@ let cur=null,doc=null,task=null,flip=null,pages=[],index=0,token=0;
 const jobs=new Map();
 async function draw(i,width){const p=await doc.getPage(i+1),v=p.getViewport({scale:1}),vp=p.getViewport({scale:width/v.width}),c=el('canvas');c.width=vp.width;c.height=vp.height;
  await p.render({canvasContext:c.getContext('2d'),canvas:c,viewport:vp}).promise;return c}
-function around(i){if(!doc)return;const t=token,w=Math.min(1500,(pages[0].clientWidth||500)*Math.min(2,devicePixelRatio||1));
+function around(i){if(!doc)return;const t=token,w=Math.min(2200,(pages[0].clientWidth||500)*Math.min(3,devicePixelRatio||1));
  pages.forEach((d,n)=>{if(Math.abs(n-i)>6&&d.firstChild){d.firstChild.width=0;d.replaceChildren()}});
  [0,1,-1,2,3,-2,4].map(k=>i+k).filter(n=>n>=0&&n<pages.length&&!pages[n].firstChild&&!jobs.has(n)).forEach(n=>{
   jobs.set(n,draw(n,w).then(c=>{if(t===token&&!pages[n].firstChild)pages[n].append(c)}).catch(e=>console.error(e)).finally(()=>jobs.delete(n)))})}
@@ -152,8 +164,10 @@ function build(){const stage=$('stage'),host=el('div');host.id='book';const W=st
  flip.loadFromHTML(pages);flip.on('flip',e=>{index=e.data;cur.last=index;save(cur);label();around(index)});
  label();around(index)}
 async function openBook(m,from){cur=m;index=Math.min(m.last||0,m.pages-1);
- const anim=fly(from,m.cover,m.ratio);
- const blob=await db('files','readonly',s=>s.get(m.id));if(!blob)return say('No encuentro el archivo. Vuelve a agregarlo.');
+ let blob=await db('files','readonly',s=>s.get(m.id));
+ try{if(blob&&blob.getFile){if(blob.queryPermission&&await blob.queryPermission()!=='granted')await blob.requestPermission();blob=await blob.getFile()}}catch(e){console.error(e);blob=null}
+ if(!blob)return say('No pude abrir el archivo. Toca el botón de la carpeta y vuelve a intentar.');
+ const anim=fly(from,m.cover,m.ratio);if(m.kind==='diario')toNotion(m);
  task=pdfjs.getDocument(pdfOpts(await blob.arrayBuffer()));doc=await task.promise;await anim;
  token++;$('reader').classList.add('on');document.body.style.overflow='hidden';$('rt').textContent=m.title;kindLabel();doneLabel();build()}
 function close(){token++;jobs.clear();$('reader').classList.remove('on');$('zoom').classList.remove('on');$('zm').classList.remove('on');document.body.style.overflow='';
