@@ -7,7 +7,7 @@ const r=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true});r.setSize(W,H,
 const s=new T.Scene(),cam=new T.PerspectiveCamera(24.5,1,1,500);
 cam.position.set(62,48,128);cam.lookAt(4,21.5,0);
 s.add(new T.HemisphereLight(0xfff4e2,0x9a8fb0,1.9));
-const L=new T.DirectionalLight(0xffe9c8,2.3);L.position.set(-14,95,48);L.castShadow=true;L.shadow.mapSize.set(2048,2048);Object.assign(L.shadow.camera,{left:-45,right:45,top:55,bottom:-25,far:200});L.shadow.bias=-.0015;L.shadow.normalBias=.3;s.add(L);
+const L=new T.DirectionalLight(0xffe9c8,2.3);L.position.set(-14,95,48);L.castShadow=true;L.shadow.mapSize.set(1024,1024);Object.assign(L.shadow.camera,{left:-45,right:45,top:55,bottom:-25,far:200});L.shadow.bias=-.0015;L.shadow.normalBias=.3;s.add(L);
 const K={o:'#e58a3a',d:'#b85f22',l:'#f3a95c',w:'#fff3e0',p:'#f08f97',k:'#2a1d1c',g:'#6fae5a',G:'#a9d36f',W:'#ffffff',r:'#c8372d',R:'#a5281f',y:'#f0bd3d',b:'#2f5f9e',B:'#6f9fd6'};
 const geo=new RoundedBoxGeometry(1,1,1,1,.09),mat=new T.MeshStandardMaterial({roughness:.85});
 function build(vox,pivot=[0,0,0]){const e=[...vox],m=new T.InstancedMesh(geo,mat,e.length),M=new T.Matrix4,C=new T.Color;

@@ -98,9 +98,9 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <script src="vendor/page-flip.browser.js"></script>
 <script src="vendor/cover-flow.js"></script>
 <script type="module">
-import * as pdfjs from './vendor/pdf.min.mjs';
+/* el lector de PDF se carga solo cuando hace falta */
+let pdflib=null;const pdfjs=()=>pdflib=pdflib||import('./vendor/pdf.min.mjs').then(l=>{l.GlobalWorkerOptions.workerSrc='./vendor/pdf.worker.min.mjs';return l});
 import {cfg,FOLIO,iso,dmy,el,db,save,api,dateIn,pub,stamp,volume,toNotion,listAll,markRead} from './estante.js';
-pdfjs.GlobalWorkerOptions.workerSrc='./vendor/pdf.worker.min.mjs';
 const $=i=>document.getElementById(i);
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const say=m=>{$('msg').textContent=m};
@@ -117,7 +117,7 @@ async function add(items){const list=items.filter(x=>/pdf$/i.test(x.file.type)||
  navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
  let n=0;const bad=[];for(const {file:f,handle,path} of list){say(`Abriendo ${++n} de ${list.length}…`);
   const id=f.name+'·'+f.size;if(await db('meta','readonly',s=>s.get(id)))continue;
-  try{const g=guess(f.name,path,f.lastModified),task=pdfjs.getDocument(pdfOpts(await f.arrayBuffer())),doc=await task.promise,c=await cover(doc);
+  try{const g=guess(f.name,path,f.lastModified),task=(await pdfjs()).getDocument(pdfOpts(await f.arrayBuffer())),doc=await task.promise,c=await cover(doc);
    const m={id,...g,cover:c.img,ratio:c.ratio,pages:doc.numPages,last:0,done:false,added:Date.now()};await task.destroy();
    await db('files','readwrite',s=>s.put(handle||f,m.id));await save(m);await paint();
    }
@@ -220,7 +220,7 @@ async function show(m,from){cur=m;m.opened=Date.now();save(m);index=Math.min(m.l
  try{if(blob&&blob.getFile){if(blob.queryPermission&&await blob.queryPermission()!=='granted')await blob.requestPermission();blob=await blob.getFile()}}catch(e){console.error(e);blob=null}
  if(!blob)return say('No pude abrir el archivo. Toca el botón de la carpeta y vuelve a intentar.');
  const anim=fly(from,m.cover,m.ratio);if(m.kind==='diario')toNotion(m);
- task=pdfjs.getDocument(pdfOpts(await blob.arrayBuffer()));doc=await task.promise;await anim;
+ task=(await pdfjs()).getDocument(pdfOpts(await blob.arrayBuffer()));doc=await task.promise;await anim;
  token++;$('reader').classList.add('on');document.body.style.overflow='hidden';$('rt').textContent=m.title;kindLabel();doneLabel();build()}
 function close(){$('paper').hidden=true;if(document.fullscreenElement)document.exitFullscreen();token++;jobs.clear();$('reader').classList.remove('on');$('zoom').classList.remove('on');$('zm').classList.remove('on');$('reader').classList.remove('reading');document.body.style.overflow='';
  $('stage').replaceChildren();flip=null;pages=[];if(task)task.destroy();task=doc=null;paint()}

@@ -268,5 +268,5 @@ paint();
  if(!mcp){$('msg').textContent='No se pudo iniciar. Recarga la página.';return}
  Object.keys(VIEW).forEach(watch);
 })();
-</script><script type="module" src="cat.js"></script>
+</script><script>addEventListener('load',function(){(window.requestIdleCallback||setTimeout)(function(){import('./cat.js').catch(console.error)})})</script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
