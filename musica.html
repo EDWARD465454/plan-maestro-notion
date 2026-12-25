@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Sala de música</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png"><link rel="stylesheet" href="sala.css"></head><body><main>
+<a class="back" href="./">← Mi Hoy</a>
+<div class="hero" style="background-image:url(img/musica.jpg)"><div class="lantern">音</div><h1>音楽</h1><p>ongaku · un rato de música</p></div>
+<div class="tabs"><button class="on" data-s="key"><b>鍵盤</b>Teclado</button><button data-s="read"><b>楽譜</b>Leer notas</button><button data-s="met"><b>拍子</b>Metrónomo</button></div>
+<section id="key"><div class="paper"><div class="soft">Toca las teclas. Do central es la primera.</div><div class="keys" id="keys"></div></div></section>
+<section id="read" hidden><div class="paper"><div class="soft" id="score">¿Qué nota es? (clave de sol)</div><svg class="staff" id="staff" viewBox="0 0 320 170"></svg><div class="row" id="names"></div></div></section>
+<section id="met" hidden><div class="paper"><div class="dot" id="dot"></div><div class="time" id="bpm">80</div><div class="soft">pulsos por minuto</div><input type="range" id="range" min="40" max="200" value="80" aria-label="Velocidad"><div class="row"><button id="go" class="red">▶ Empezar</button></div></div></section>
+<button class="stamp" id="stamp"></button><div id="msg" role="status"></div><div id="cfg"></div>
+</main>
+<script src="sala.js"></script>
+<script>
+let ac;const audio=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac};
+function tone(f,len,type,vol){const a=audio(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(vol||.25,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(a.destination);o.start(t);o.stop(t+len)}
+const NAMES=['Do','Re','Mi','Fa','Sol','La','Si'],SEMI=[0,2,4,5,7,9,11],hz=(oct,i)=>261.63*Math.pow(2,oct+SEMI[i]/12);
+/* teclado de dos octavas */
+for(let n=0;n<14;n++){const o=Math.floor(n/7),i=n%7,b=document.createElement('button');b.textContent=NAMES[i];b.onpointerdown=()=>tone(hz(o,i),1.2);$('keys').append(b);
+  if(i!==2&&i!==6){const k=document.createElement('button');k.className='bk';k.style.left=((n+1)*100/14-2.3)+'%';k.setAttribute('aria-label',NAMES[i]+' sostenido');k.onpointerdown=()=>tone(hz(o,i)*Math.pow(2,1/12),1.2);$('keys').append(k)}}
+/* leer notas: de Do4 a La5 en clave de sol */
+let note=2,good=0,total=0;
+function drawNote(){
+  const y=135-note*10; /* Do4 = línea adicional inferior */
+  let s='';for(let k=0;k<5;k++)s+='<line x1="30" x2="290" y1="'+(35+k*20)+'" y2="'+(35+k*20)+'" stroke="#6f6455"/>';
+  s+='<text x="36" y="118" font-size="92" fill="#1d1a16">𝄞</text>';
+  if(note===0||note===12)s+='<line x1="160" x2="200" y1="'+y+'" y2="'+y+'" stroke="#1d1a16" stroke-width="2"/>';
+  s+='<ellipse cx="180" cy="'+y+'" rx="12" ry="9" fill="#1d1a16"/><line x1="'+(note<6?191:169)+'" x2="'+(note<6?191:169)+'" y1="'+y+'" y2="'+(note<6?y-55:y+55)+'" stroke="#1d1a16" stroke-width="3"/>';
+  $('staff').innerHTML=s;
+}
+NAMES.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{
+  total++;const ok=note%7===i;if(ok)good++;tone(hz(Math.floor(note/7),note%7),.8);
+  $('score').textContent=(ok?'Bien':'Era '+NAMES[note%7])+' · '+good+' de '+total;
+  let n;do{n=Math.floor(Math.random()*13)}while(n===note);note=n;drawNote()};$('names').append(b)});
+/* metrónomo */
+let timer=null;
+function start(){clearInterval(timer);timer=setInterval(()=>{tone(1200,.06,'square',.15);$('dot').classList.add('hit');setTimeout(()=>$('dot').classList.remove('hit'),90)},60000/$('range').value)}
+$('range').oninput=()=>{$('bpm').textContent=$('range').value;if(timer)start()};
+$('go').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('go').textContent='▶ Empezar'}else{audio();start();$('go').textContent='■ Parar'}};
+tabs();drawNote();stamp('🎹 Piano','Música');
+</script></body></html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Sala de mente</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png"><link rel="stylesheet" href="sala.css"></head><body><main>
+<a class="back" href="./">← Mi Hoy</a>
+<div class="hero" style="background-image:url(img/cover.jpg)"><div class="lantern">心</div><h1>心</h1><p>kokoro · pensar y calmar</p></div>
+<div class="tabs"><button class="on" data-s="che"><b>将棋</b>Ajedrez</button><button data-s="cube"><b>立方</b>Rubik</button><button data-s="air"><b>呼吸</b>Respirar</button></div>
+<section id="che"><div class="paper"><div class="big">Un problema al día</div><div class="soft">Se abre en Lichess, gratis y sin cuenta.</div></div>
+  <div class="links"><a href="https://lichess.org/training/daily" target="_blank" rel="noopener">♞ Problema de hoy</a><a href="https://lichess.org/training" target="_blank" rel="noopener">♜ Más problemas</a><a href="https://lichess.org/learn" target="_blank" rel="noopener">♙ Aprender desde cero</a></div></section>
+<section id="cube" hidden><div class="paper"><div class="soft">Mezcla</div><div class="ans" id="mix"></div><div class="time" id="t">0.00</div><div class="row"><button id="go" class="red">▶ Empezar</button></div><div class="soft" id="stats" style="margin-top:10px"></div></div></section>
+<section id="air" hidden><div class="paper"><div class="big" id="say">Un minuto</div><div class="breath" id="ball"></div><div class="row"><button id="br" class="red">▶ Respirar</button></div></div></section>
+<div id="msg" role="status"></div>
+</main>
+<script src="sala.js"></script>
+<script>
+function scramble(){let out=[],last='';while(out.length<20){const f='RLUDFB'[Math.floor(Math.random()*6)];if(f===last)continue;last=f;out.push(f+['',"'",'2'][Math.floor(Math.random()*3)])}$('mix').textContent=out.join(' ')}
+function stats(){const t=read('sala-rubik',[]);const last=t.slice(-5);$('stats').textContent=t.length?'Mejor '+Math.min(...t).toFixed(2)+' s · promedio de los últimos '+last.length+': '+(last.reduce((a,b)=>a+b,0)/last.length).toFixed(2)+' s':'Aún sin tiempos. Se guardan en este equipo.'}
+let run=null,from=0;
+$('go').onclick=()=>{
+  if(run){clearInterval(run);run=null;const s=(performance.now()-from)/1000;$('t').textContent=s.toFixed(2);write('sala-rubik',read('sala-rubik',[]).concat(+s.toFixed(2)).slice(-500));stats();scramble();$('go').textContent='▶ Empezar'}
+  else{from=performance.now();run=setInterval(()=>$('t').textContent=((performance.now()-from)/1000).toFixed(2),47);$('go').textContent='■ Parar'}
+};
+let air=null;
+function stop(msg){clearInterval(air);air=null;$('say').textContent=msg;$('ball').style.transform='';$('br').textContent='▶ Respirar'}
+$('br').onclick=()=>{if(air)return stop('Un minuto');let n=0;const step=()=>{if(n>=15)return stop('Bien hecho');const inn=n++%2===0;$('say').textContent=inn?'Inhala':'Exhala';$('ball').style.transform=inn?'scale(1.7)':'scale(1)'};step();air=setInterval(step,4000);$('br').textContent='■ Parar'};
+tabs();scramble();stats();
+</script></body></html>

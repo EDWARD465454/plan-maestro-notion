@@ -83,13 +83,14 @@ h2{align-items:center;gap:12px;margin-top:28px}h2 .k{font:30px/1 var(--fude);col
 #open{display:none}
 .mini main{padding:8px}.mini main>:not(#cover):not(#koto):not(#open){display:none!important}
 .mini #open{display:block;margin:12px auto 0;width:max-content;background:#a8362d;border-radius:24px;padding:11px 26px;text-decoration:none;font-weight:700;color:#fff}
+.doors{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}.doors a{display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:12px;border:1px solid #ffd9a033;background:#0003;color:inherit;text-decoration:none;font-size:12px}.doors b{font-size:21px;color:#ffd9a0;font-weight:600}#nudge{font-size:13px;text-align:center;color:#ffd9a0;border:1px dashed #a8362d;border-radius:12px;padding:8px;margin:8px 0}
 </style><script>if(location.hash==='#mini')document.documentElement.className='mini'</script><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body><main>
 <div class="cover" id="cover"><b id="date"></b><canvas id="cat" width="480" height="480" aria-label="Gato: tócalo"></canvas><button id="snd" aria-label="Sonido"><b></b></button></div>
 <div id="koto"><b lang="ja" id="kj"></b><span id="kt"></span></div>
 <a id="open" href="./" target="_blank" rel="noopener">⛩ Abrir mi Hoy</a>
 <div id="ds" role="group" aria-label="Momento del día"></div>
-<a href="gato.html" style="display:block;text-align:center;margin:10px 0;color:#ffd9a0;text-decoration:none">🐾 Mi gato y mi racha →</a>
-<div style="display:flex;justify-content:center;gap:22px;margin:0 0 10px"><a href="ingles.html" style="color:#ffd9a0;text-decoration:none">英 Sala de inglés →</a><a href="japones.html" style="color:#ffd9a0;text-decoration:none">日 Sala de japonés →</a></div>
+
+<div id="nudge" hidden></div>
 <div id="msg" role="status"></div>
 <h2><span class="k" lang="ja">習慣</span><span class="t"><u>shūkan</u>Hábitos</span><small id="hn"></small></h2><div class="hs" id="hs"></div>
 <h2><span class="k" lang="ja">忘れずに</span><span class="t"><u>wasurezu ni</u>No olvidar</span><small id="tn"></small></h2><div class="tabs"><button id="tab0" class="sel">する Hacer</button><button id="tab1">買う Comprar</button></div><div class="board" id="board"></div>
@@ -103,6 +104,8 @@ h2{align-items:center;gap:12px;margin-top:28px}h2 .k{font:30px/1 var(--fude);col
 <form id="rf"><input type="text" id="rt" placeholder="Lo mejor de hoy…" aria-label="Lo mejor de hoy" maxlength="300"><button class="go">Guardar</button></form><div id="lan"></div></section>
 <form id="nf" hidden><input type="text" id="nu" placeholder="https://….workers.dev" aria-label="Dirección del puente"><input type="password" id="nk" placeholder="Tu APP_KEY" aria-label="Clave" style="flex:1;background:#222;border:1px solid #3a3a3a;border-radius:10px;padding:10px 12px"><button class="go">Conectar</button><button type="button" id="noff">Desconectar</button></form>
 <div id="bk"><button id="nbtn" type="button"></button><button id="exp">⬇ Guardar copia</button><label>⬆ Cargar copia<input id="imp" type="file" accept="application/json" hidden></label></div>
+<h2><span class="k" lang="ja">部屋</span><span class="t"><u>heya</u>Mis salas</span></h2>
+<nav class="doors" aria-label="Mis salas"><a href="ingles.html"><b lang="ja">英</b>Inglés</a><a href="japones.html"><b lang="ja">日</b>Japonés</a><a href="informarme.html"><b lang="ja">新</b>Informarme</a><a href="biblioteca.html"><b lang="ja">本</b>Libros</a><a href="deporte.html"><b lang="ja">体</b>Deporte</a><a href="musica.html"><b lang="ja">音</b>Música</a><a href="mente.html"><b lang="ja">心</b>Mente</a><a href="gato.html"><b lang="ja">猫</b>Mi gato</a></nav>
 </main><div id="toast" role="status"><span id="tm"></span><button id="tu">Deshacer</button></div>
 <script src="store.js"></script>
 <script>
@@ -164,7 +167,12 @@ function isOn(k){return (data.h||[]).some(function(x){return val(x,k)==='__YES__
 function paintH(){var all=data.h||[],r=all.filter(function(x){return x['Día']})[0]||all[0],n=0;$('hs').replaceChildren.apply($('hs'),HAB.map(function(k){var on=isOn(k);if(on)n++;
   var b=el('button','h'+(on?' on':''));var a=k.split(' '),ic=el('span','ic',a[0]);ic.insertAdjacentHTML('beforeend','<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" pathLength="132"/></svg>');var jp=el('span','jp',JP[k][0]);jp.lang='ja';b.append(ic,jp,el('span','es',SHOW[k]||a.slice(1).join(' ')));b.title=JP[k][1];b.setAttribute('aria-pressed',on);b.disabled=!r;b.dataset.k=k;
   b.onclick=function(){mark(k)};return b}));
- $('hn').textContent=r?n+' de '+HAB.length:data.h?'No hay fila de hoy':''}
+ $('hn').textContent=r?n+' de '+HAB.length:data.h?'No hay fila de hoy':''
+ /* "no dos veces": lo que faltó ayer y aún falta hoy */
+ var y=new Date(TODAY+'T12:00:00');y.setDate(y.getDate()-1);y=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+ var prev=week.filter(function(x){return String(x['date:Fecha:start']).slice(0,10)===y}),done=function(k){return prev.some(function(x){return val(x,k)==='__YES__'})};
+ var miss=HAB.some(done)?HAB.filter(function(k){return !done(k)&&!isOn(k)}).slice(0,2):[];
+ $('nudge').hidden=!miss.length;$('nudge').textContent=miss.length?'Ayer faltó '+miss.map(function(k){return SHOW[k]||k.split(' ').slice(1).join(' ')}).join(' y ')+'. Hoy no dos veces: con 2 minutos vale.':''}
 /* Leer es solo de libros: su columna 📕 Libro la acompaña */
 function mark(k){var all=data.h||[],r=all.filter(function(x){return x['Día']})[0]||all[0],want={};if(!r)return;
  var now=!isOn(k);want[k]=now;if(k===LEER)want[LIBRO]=now;
