@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Biblioteca</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png">
 <link rel="stylesheet" href="vendor/cover-flow.css">
+<link rel="stylesheet" href="estante.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;background:#17130f;color:#f6eee0;padding:12px;min-height:100vh}
@@ -83,7 +84,7 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <button class="add" id="folder" hidden></button>
 <div id="msg" role="status"></div>
 <button class="add" id="more" hidden></button>
-<div id="flowbox" hidden><h2><span lang="ja">表紙</span><small>hyōshi · Portadas</small></h2><div id="flow" data-cf-theme="dark"></div></div>
+<div id="flowbox" hidden><h2><span lang="ja">表紙</span><small>hyōshi · Portadas</small></h2><div class="flowroom"><div id="flow" data-cf-theme="dark"></div><div class="acts"><button id="fopen">📖 Leer aquí</button><a href="https://proclus381.github.io/folio/" target="_blank" rel="noopener">✨ Leer en Folio ↗</a><button id="fdone">済 Ya lo leí</button></div></div></div>
 <h2><span lang="ja">新聞</span><small>shinbun · Periódicos</small><button id="as" class="chip"></button></h2><div class="shelf" id="papers"></div><div class="plank"></div>
 <h2><span lang="ja">本棚</span><small>hondana · Libros</small></h2><div class="shelf" id="books"></div><div class="plank"></div>
 <footer><a href="./">⛩ Mi Hoy</a><a href="gestion.html">📰 Sala de Gestión</a></footer>
@@ -98,32 +99,15 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <script src="vendor/cover-flow.js"></script>
 <script type="module">
 import * as pdfjs from './vendor/pdf.min.mjs';
+import {cfg,FOLIO,iso,dmy,el,db,save,api,dateIn,pub,stamp,volume,toNotion,listAll,markRead} from './estante.js';
 pdfjs.GlobalWorkerOptions.workerSrc='./vendor/pdf.worker.min.mjs';
 const $=i=>document.getElementById(i);
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-const cfg=read('plan-maestro-puente');
 const say=m=>{$('msg').textContent=m};
-/* guardado en este equipo (IndexedDB) */
-const open=new Promise((ok,no)=>{const r=indexedDB.open('biblioteca',2);r.onupgradeneeded=e=>{const d=r.result;if(e.oldVersion<1){d.createObjectStore('meta',{keyPath:'id'});d.createObjectStore('files')}d.createObjectStore('folder')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-async function db(store,mode,fn){const d=await open;return new Promise((ok,no)=>{const t=d.transaction(store,mode),r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}
-const save=m=>db('meta','readwrite',s=>s.put(m));
 const pdfOpts=data=>({data,standardFontDataUrl:'./vendor/standard_fonts/',isEvalSupported:false});
-/* Notion, por el mismo puente de Mi Hoy */
-const api=(path,body)=>fetch(cfg.url+path,{method:body?'POST':'GET',headers:{'content-type':'application/json','x-key':cfg.key},body:body?JSON.stringify(body):undefined}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error);return j});
-async function toNotion(m){if(!cfg||m.kind!=='diario'||m.notion)return;
- try{const {g}=await api('/gestion'),same=g.find(r=>r['Periódico']===m.title&&String(r['date:Fecha:start']).slice(0,10)===m.date);
-  m.notion=same?same.url:(await api('/create',{kind:'g',props:{'Periódico':m.title,'date:Fecha:start':m.date,'Leído':'__NO__'}})).id;await save(m)}
- catch(e){say('Guardado aquí, pero no se anotó en Notion: '+e.message)}}
-async function habit(column){const today=iso(new Date());
- if(!cfg){const v=read('plan-maestro-v1');if(v){v.h.forEach(r=>{if(r['date:Fecha:start']===today){r[column]='__YES__';r['📖 Leer']='__YES__'}});localStorage.setItem('plan-maestro-v1',JSON.stringify(v))}return}
- const {h}=await api('/state?today='+today),a=h.filter(r=>String(r['date:Fecha:start']).slice(0,10)===today),row=a.find(r=>r['Día'])||a[0];
- if(row)await api('/update',{page_id:row.url,props:{[column]:'__YES__','📖 Leer':'__YES__'}})}
 /* agregar */
 function guess(name,path='',when=Date.now()){const title=name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim().slice(0,90);
- const d=name.match(/(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d)/),e=name.match(/(\d\d)[-_. ](\d\d)[-_. ](20\d\d)/);
- let date=d?`${d[1]}-${d[2]}-${d[3]}`:e?`${e[3]}-${e[2]}-${e[1]}`:iso(new Date(when));if(isNaN(new Date(date)))date=iso(new Date(when));
+ const date=dateIn(name)||iso(new Date(when));
  /* manda la subcarpeta: "libros…" son libros; "diarios", "periódicos" o "Gestión" son periódicos */
  const folder=path.split('/').slice(1).join(' / ');
  const kind=/libro/i.test(folder)?'libro':/diario|peri[oó]dico|gesti[oó]n|revista/i.test(folder)||/gesti[oó]n|times|guardian|peruano|diario|economist|journal|financial|semana econ|nikkei|peri[oó]dico/i.test(name)?'diario':'libro';return{title,date,kind,folder}}
@@ -136,9 +120,12 @@ async function add(items){const list=items.filter(x=>/pdf$/i.test(x.file.type)||
   try{const g=guess(f.name,path,f.lastModified),task=pdfjs.getDocument(pdfOpts(await f.arrayBuffer())),doc=await task.promise,c=await cover(doc);
    const m={id,...g,cover:c.img,ratio:c.ratio,pages:doc.numPages,last:0,done:false,added:Date.now()};await task.destroy();
    await db('files','readwrite',s=>s.put(handle||f,m.id));await save(m);await paint();
-   if(Date.now()-new Date(m.date)<3*864e5)await toNotion(m)}
+   }
   catch(e){console.error(e);bad.push(f.name)}}
+ await push();
  say(bad.length?`No pude abrir: ${bad.join(', ')}. ¿Tienen clave o están dañados?`:'')}
+/* todos los periódicos quedan anotados en Notion */
+async function push(){try{const n=await listAll((i,t)=>say(`Anotando en Notion ${i} de ${t}…`));if(n){say('');paint()}}catch(e){console.error(e);say('Quedaron aquí; Notion no respondió: '+e.message)}}
 const byHand=files=>{const ids=[...files].map(x=>x.name+'·'+x.size);localStorage.setItem('biblioteca-quitados',JSON.stringify((read('biblioteca-quitados')||[]).filter(i=>!ids.includes(i))));add([...files].map(file=>({file})))};
 $('file').onchange=e=>{byHand(e.target.files);e.target.value=''};
 const drop=$('drop');['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
@@ -176,19 +163,23 @@ async function paint(){const all=(await db('meta','readonly',s=>s.getAll())).sor
  const spineAll=localStorage.getItem('biblioteca-lomos')==='1';$('as').textContent=spineAll?'ver como portadas':'ver como libros';
  $('papers').hidden=$('papers').nextElementSibling.hidden=spineAll;
  const papers=spineAll?[]:all.filter(m=>m.kind==='diario').sort((a,b)=>b.date.localeCompare(a.date)),books=(spineAll?all:all.filter(m=>m.kind!=='diario')).sort((a,b)=>(a.folder||'').localeCompare(b.folder||''));
- $('papers').replaceChildren(...(papers.length?papers.map(m=>{const b=el('button','paper'),i=el('i',m.done?'done':'');i.style.backgroundImage=`url(${m.cover})`;b.append(i,el('span','',m.date.split('-').reverse().join('/')+' · '+m.title));b.title=m.title;b.onclick=()=>openBook(m,i);return b}):[el('div','empty',spineAll?'Están en el estante de abajo, como libros.':'Aún no hay periódicos. Agrega tu primer PDF de Gestión.')]));
+ $('papers').replaceChildren(...(papers.length?papers.map(m=>volume(m,openBook)):[el('div','empty',spineAll?'Están en el estante de abajo, como libros.':'Aún no hay periódicos. Agrega tu primer PDF de Gestión.')]));
  $('books').replaceChildren(...(books.length?books.flatMap((m,i)=>{const h=hash(m.id),tag=m.folder&&m.folder!==(books[i-1]||{}).folder?[el('div','tag',m.folder)]:[],item=(()=>{
   if(m.id===pulled){const b=el('button','front');b.style.backgroundImage=`url(${m.cover})`;b.setAttribute('aria-label','Abrir '+m.title);b.onclick=()=>openBook(m,b);return b}
   const b=el('button','spine',m.kind==='diario'?m.date.split('-').reverse().slice(0,2).join('/')+' · '+m.title:m.title);b.style.backgroundColor=CLOTH[h%8];b.style.height=200+h%46+'px';b.style.width=Math.min(66,28+m.pages/12)+'px';b.title=m.title;b.onclick=()=>{pulled=m.id;paint()};return b})();return[...tag,item]}):[el('div','empty','Tu estante de libros está vacío.')]))}
 $('as').onclick=()=>{localStorage.setItem('biblioteca-lomos',localStorage.getItem('biblioteca-lomos')==='1'?'0':'1');paint()};
 /* carrusel de portadas (Cover Flow UI, MIT: vendor/cover-flow.LICENSE); delante, lo último que abriste */
-const dmy=d=>d.split('-').reverse().join('/');
-function shelfFlow(all){$('flowbox').hidden=!all.length;
- const list=[...all].sort((a,b)=>(b.opened||b.added)-(a.opened||a.added));
+let front=null,paintNo=0;
+async function shelfFlow(all){const no=++paintNo;const list=[...all].sort((a,b)=>(b.opened||b.added)-(a.opened||a.added)),covers=await Promise.all(list.map(stamp));if(no!==paintNo)return;
+ $('flowbox').hidden=!list.length;front=list[0]||null;
  coverFlow($('flow'),list.length?{key:list[0].id,aspectRatio:2/3,noun:'Portada',ariaLabel:'Portadas de la biblioteca',
-  items:list.map(m=>({id:m.id,title:m.title,subtitle:m.kind==='diario'?dmy(m.date)+(m.folder?' · '+m.folder:''):m.last?`vas en la página ${m.last+1} de ${m.pages}`:`${m.pages} páginas`,image:m.cover,data:m,
+  items:list.map((m,i)=>({id:m.id,title:m.title,subtitle:m.kind==='diario'?pub(m).name+' · '+dmy(m.date):m.last?`vas en la página ${m.last+1} de ${m.pages}`:`${m.pages} páginas`,image:covers[i],data:m,
    details:[{label:'Páginas',value:m.pages},{label:'Fecha',value:dmy(m.date)},{label:'Leído',value:m.readOn?dmy(m.readOn):'todavía no'}]})),
-  onActivate:(i,item)=>{document.activeElement&&document.activeElement.blur();openBook(item.data,$('flow').querySelector(`[data-index="${i}"]`))}}:null)}
+  onChange:(i,item)=>{front=item.data;frontLabel()},
+  onActivate:(i,item)=>{document.activeElement&&document.activeElement.blur();openBook(item.data,$('flow').querySelector(`[data-index="${i}"]`))}}:null);frontLabel()}
+const frontLabel=()=>{if(!front)return;const on=front.readOn===iso(new Date());$('fdone').classList.toggle('ok',on);$('fdone').textContent=on?'済 Leído hoy':'済 Ya lo leí'};
+$('fopen').onclick=()=>{if(front)openBook(front,$('flow').querySelector('[aria-selected=true]'))};
+$('fdone').onclick=async()=>{const m=front;if(!m)return;try{await markRead(m);say(cfg?'Anotado en Notion ✓':'Anotado en este equipo ✓')}catch(e){say('Quedó marcado aquí, pero no llegó a Notion: '+e.message)}await paint()};
 /* roce de hoja, hecho en el momento: soplo suave y grave con crujidos cortos */
 let audio=null,sound=localStorage.getItem('biblioteca-sonido')!=='0';
 function rustle(){if(!sound)return;try{audio=audio||new AudioContext();const r=audio.sampleRate,n=r*.32|0,b=audio.createBuffer(1,n,r),d=b.getChannelData(0);let soft=0,tick=0;
@@ -284,12 +275,10 @@ $('note').onclick=$('notes').onclick=openNote;$('nx').onclick=()=>{$('paper').hi
 $('paper').onsubmit=async e=>{e.preventDefault();const m=cur;m.note=$('ntext').value.trim();await save(m);
  try{await toNotion(m);if(cfg&&m.kind==='diario'&&m.notion){await api('/update',{page_id:m.notion,props:{'Lo que aprendí':m.note}});$('nmsg').textContent='Guardado en Notion ✓'}else $('nmsg').textContent='Guardado en este equipo ✓'}
  catch(err){$('nmsg').textContent='Guardado aquí; Notion no respondió'}};
-$('done').onclick=async()=>{const m=cur;m.readOn=iso(new Date());m.done=true;await save(m);doneLabel();
- try{await toNotion(m);if(cfg&&m.notion)await api('/update',{page_id:m.notion,props:{'Leído':'__YES__'}});
-  if(m.kind!=='diario')await habit('📕 Libro');else if(/gesti[oó]n/i.test(m.title))await habit('📰 Gestión')}
- catch(e){alert('Quedó marcado aquí, pero no llegó a Notion: '+e.message)}};
+$('done').onclick=async()=>{const m=cur;try{const p=markRead(m);doneLabel();await p}catch(e){alert('Quedó marcado aquí, pero no llegó a Notion: '+e.message)}};
 addEventListener('keydown',e=>{if(!flip)return;if(e.target.tagName==='TEXTAREA'){if(e.key==='Escape')$('paper').hidden=true;return}if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);if(e.key==='Escape')zoomed()?closeZoom():close();if(zoomed()&&(e.key==='+'||e.key==='='))scale(1.35);if(zoomed()&&e.key==='-')scale(1/1.35);if(zoomed()&&(e.key===' '||e.key==='ArrowDown'||e.key==='PageDown')){e.preventDefault();step(1)}if(zoomed()&&(e.key==='ArrowUp'||e.key==='PageUp')){e.preventDefault();step(-1)}});
 let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{if(flip){token++;jobs.clear();flip=null;build()}},300)});
-paint();
+/* llegada desde la Sala de Gestión: ese periódico queda delante */
+(async()=>{const id=new URLSearchParams(location.search).get('abrir');if(id){const m=await db('meta','readonly',s=>s.get(id));if(m){m.opened=Date.now();await save(m);await paint();$('flowbox').scrollIntoView();say('Toca "Leer aquí" para abrirlo.')}}else await paint();push()})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>

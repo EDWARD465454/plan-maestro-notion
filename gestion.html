@@ -1,5 +1,7 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Sala de Gestión</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="vendor/cover-flow.css">
+<link rel="stylesheet" href="estante.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;background:#17130f;color:#f6eee0;padding:12px}
@@ -41,6 +43,11 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <div class="hero"><i class="lantern" style="left:22px" lang="ja">新</i><i class="lantern" style="left:88px;animation-delay:-2s" lang="ja">聞</i><h1 lang="ja">経済新聞</h1><p>keizai shinbun · <span id="date"></span></p><div id="cat" role="img" aria-label="Gato"></div></div>
 <div class="fx" id="fx"></div><div class="credit"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></div>
 <button class="stamp" id="read">済 Leí Gestión hoy</button><div id="msg" role="status"></div>
+<h2><span lang="ja">本棚</span><small>hondana · Mis periódicos</small></h2>
+<div id="mine"><div class="pubs" id="pubs"></div><div class="flowroom"><div id="flow" data-cf-theme="dark"></div><div class="acts"><button id="fopen">📖 Leer aquí</button><a href="https://proclus381.github.io/folio/" target="_blank" rel="noopener">✨ Leer en Folio ↗</a><button id="fdone">済 Ya lo leí</button></div></div><div class="stand" id="stand"></div><div class="board"></div></div>
+<div class="empty" id="none" hidden>En este equipo aún no hay periódicos.</div>
+<div class="acts"><a href="biblioteca.html">↻ Traer de mi carpeta «lecturas»</a><a href="https://proclus381.github.io/folio/" target="_blank" rel="noopener" id="folio2" hidden>✨ Folio ↗</a></div>
+<div id="mmsg" class="empty" role="status"></div>
 <h2><span lang="ja">今朝</span><small>kesa · Por leer</small></h2><div id="todo"></div>
 <form id="nf"><input id="nt" value="Gestión" aria-label="Periódico" maxlength="60"><button>＋ Anotar el de hoy</button></form>
 <h2><span lang="ja">速報</span><small>sokuhō · Titulares</small></h2><div id="news"><div class="empty">Cargando…</div></div>
@@ -49,7 +56,28 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <h2><span lang="ja">道具</span><small>dōgu · Datos oficiales</small></h2><div class="tools" id="tools"></div>
 <h2><span lang="ja">蔵</span><small>kura · Leídos</small></h2><div id="past"></div>
 <footer><a href="./">⛩ Mi Hoy</a><a href="biblioteca.html">📚 Biblioteca (leer PDF)</a><a href="https://app.notion.com/p/44136afd868581a58374c0fa9aae5bd2" target="_blank" rel="noopener">Subir PDF en Notion ↗</a></footer>
-</main><script>
+</main><script src="vendor/cover-flow.js"></script>
+<script type="module">
+import {cfg,iso,dmy,el,all,pub,stamp,volume,listAll,markRead} from './estante.js';
+const $=i=>document.getElementById(i);
+let list=[],only=null,front=null,no=0;
+const openIt=m=>{location.href='biblioteca.html?abrir='+encodeURIComponent(m.id)};
+const label=()=>{const on=front&&front.readOn===iso(new Date());$('fdone').classList.toggle('ok',!!on);$('fdone').textContent=on?'済 Leído hoy':'済 Ya lo leí'};
+async function paint(){const n=++no;list=(await all()).filter(m=>m.kind==='diario').sort((a,b)=>b.date.localeCompare(a.date));
+ const names=[...new Set(list.map(m=>pub(m).name))];if(!names.includes(only))only=null;
+ const show=only?list.filter(m=>pub(m).name===only):list,covers=await Promise.all(show.map(stamp));if(n!==no)return;
+ $('mine').hidden=!list.length;$('none').hidden=!!list.length;$('folio2').hidden=!!list.length;
+ $('pubs').replaceChildren(...[null,...names].map(name=>{const p=name&&pub(list.find(m=>pub(m).name===name)),b=el('button',name===only?'on':''),i=el('i','',p?p.mark:'全');i.style.background=p?p.bg:'#6b5237';i.style.color=p?p.fg:'#fff';b.append(i,name||'Todos');b.onclick=()=>{only=name;paint()};return b}));
+ front=show[0]||null;label();
+ coverFlow($('flow'),show.length?{key:(only||'')+show[0].id+show.length,aspectRatio:2/3,noun:'Portada',ariaLabel:'Mis periódicos',
+  items:show.map((m,i)=>({id:m.id,title:pub(m).name,subtitle:dmy(m.date)+(m.done?' · 済 leído':''),image:covers[i],data:m,details:[{label:'Archivo',value:m.title},{label:'Páginas',value:m.pages}]})),
+  onChange:(i,item)=>{front=item.data;label()},onActivate:(i,item)=>openIt(item.data)}:null);
+ $('stand').replaceChildren(...show.map(m=>volume(m,openIt)))}
+$('fopen').onclick=()=>front&&openIt(front);
+$('fdone').onclick=async()=>{if(!front)return;$('mmsg').textContent='Anotando…';try{await markRead(front);$('mmsg').textContent=cfg?'Anotado en Notion ✓':'Anotado en este equipo ✓';load()}catch(e){$('mmsg').textContent='Quedó marcado aquí, pero no llegó a Notion: '+e.message}paint()};
+(async()=>{await paint();try{const k=await listAll((i,t)=>$('mmsg').textContent=`Anotando en Notion ${i} de ${t}…`);if(k){$('mmsg').textContent='';load();paint()}}catch(e){$('mmsg').textContent='Notion no respondió: '+e.message}})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)paint()});
+</script><script>
 var $=function(i){return document.getElementById(i)};
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function link(t,u,c){var a=el('a',c,t);a.href=u;a.target='_blank';a.rel='noopener';return a}
