@@ -46,6 +46,7 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 </style></head><body><main>
 <header><div><h1 lang="ja">図書館</h1><p>toshokan · Biblioteca</p></div></header>
 <label class="add" id="drop">＋ Agregar PDF (periódicos y libros)<input id="file" type="file" accept="application/pdf,.pdf" multiple hidden></label>
+<button class="add" id="folder" hidden></button>
 <div id="msg" role="status"></div>
 <h2><span lang="ja">新聞</span><small>shinbun · Periódicos</small></h2><div class="shelf" id="papers"></div><div class="plank"></div>
 <h2><span lang="ja">本棚</span><small>hondana · Libros</small></h2><div class="shelf" id="books"></div><div class="plank"></div>
@@ -67,7 +68,7 @@ const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nu
 const cfg=read('plan-maestro-puente');
 const say=m=>{$('msg').textContent=m};
 /* guardado en este equipo (IndexedDB) */
-const open=new Promise((ok,no)=>{const r=indexedDB.open('biblioteca',1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'});r.result.createObjectStore('files')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const open=new Promise((ok,no)=>{const r=indexedDB.open('biblioteca',2);r.onupgradeneeded=e=>{const d=r.result;if(e.oldVersion<1){d.createObjectStore('meta',{keyPath:'id'});d.createObjectStore('files')}d.createObjectStore('folder')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function db(store,mode,fn){const d=await open;return new Promise((ok,no)=>{const t=d.transaction(store,mode),r=fn(t.objectStore(store));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}
 const save=m=>db('meta','readwrite',s=>s.put(m));
 const pdfOpts=data=>({data,standardFontDataUrl:'./vendor/standard_fonts/',isEvalSupported:false});
@@ -90,16 +91,33 @@ async function cover(doc){const p=await doc.getPage(1),v=p.getViewport({scale:1}
  await p.render({canvasContext:c.getContext('2d'),canvas:c,viewport:vp}).promise;return{img:c.toDataURL('image/jpeg',.8),ratio:v.height/v.width}}
 async function add(files){const list=[...files].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(!list.length)return say('Elige archivos PDF.');
  navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
- let n=0;for(const f of list){say(`Abriendo ${++n} de ${list.length}…`);
+ let n=0;const bad=[];for(const f of list){say(`Abriendo ${++n} de ${list.length}…`);
+  const id=f.name+'·'+f.size;if(await db('meta','readonly',s=>s.get(id)))continue;
   try{const g=guess(f.name),task=pdfjs.getDocument(pdfOpts(await f.arrayBuffer())),doc=await task.promise,c=await cover(doc);
-   const m={id:f.name+'·'+f.size,...g,cover:c.img,ratio:c.ratio,pages:doc.numPages,last:0,done:false,added:Date.now()};await task.destroy();
-   const old=await db('meta','readonly',s=>s.get(m.id));if(old){continue}
+   const m={id,...g,cover:c.img,ratio:c.ratio,pages:doc.numPages,last:0,done:false,added:Date.now()};await task.destroy();
    await db('files','readwrite',s=>s.put(f,m.id));await save(m);await paint();await toNotion(m)}
-  catch(e){console.error(e);say(`No pude abrir "${f.name}". ¿Tiene clave o está dañado?`);return}}
- say('')}
-$('file').onchange=e=>{add(e.target.files);e.target.value=''};
+  catch(e){console.error(e);bad.push(f.name)}}
+ say(bad.length?`No pude abrir: ${bad.join(', ')}. ¿Tienen clave o están dañados?`:'')}
+const byHand=files=>{const ids=[...files].map(x=>x.name+'·'+x.size);localStorage.setItem('biblioteca-quitados',JSON.stringify((read('biblioteca-quitados')||[]).filter(i=>!ids.includes(i))));add(files)};
+$('file').onchange=e=>{byHand(e.target.files);e.target.value=''};
 const drop=$('drop');['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
-drop.addEventListener('dragleave',()=>drop.classList.remove('over'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');add(e.dataTransfer.files)});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');byHand(e.dataTransfer.files)});
+/* carpeta de OneDrive en este equipo: se elige una vez y los PDF nuevos entran solos */
+const gone=()=>read('biblioteca-quitados')||[];
+let syncing=false;
+async function scan(dir,deep,out){for await(const h of dir.values()){
+  if(h.kind==='file'&&/\.pdf$/i.test(h.name)){try{const f=await h.getFile();if(!gone().includes(f.name+'·'+f.size))out.push(f)}catch(e){console.error(e)}}
+  else if(h.kind==='directory'&&deep>0)await scan(h,deep-1,out)}return out}
+async function sync(ask){const dir=await db('folder','readonly',s=>s.get('dir'));const b=$('folder');
+ if(!dir){b.textContent='📁 Elegir mi carpeta de OneDrive (una sola vez)';return}
+ let state=dir.queryPermission?await dir.queryPermission():'granted';if(state!=='granted'&&ask)state=await dir.requestPermission();
+ b.textContent=state==='granted'?`📁 ${dir.name} · revisar de nuevo`:`📁 Toca para sincronizar "${dir.name}"`;
+ if(state!=='granted'||syncing)return;syncing=true;
+ try{const found=await scan(dir,2,[]);if(found.length)await add(found);else say('No hay PDF en esa carpeta todavía.')}catch(e){console.error(e);say('No pude leer la carpeta. Elígela otra vez.');await db('folder','readwrite',s=>s.delete('dir'))}finally{syncing=false}}
+if(window.showDirectoryPicker){$('folder').hidden=false;
+ $('folder').onclick=async()=>{if(await db('folder','readonly',s=>s.get('dir')))return sync(true);
+  try{const dir=await showDirectoryPicker({id:'biblioteca'});await db('folder','readwrite',s=>s.put(dir,'dir'));sync(true)}catch(e){if(e.name!=='AbortError')say('No pude abrir la carpeta: '+e.message)}};
+ sync(false);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!flip)sync(false)})}
 /* estantes */
 const CLOTH=['#8f2f27','#243a5e','#2f4f3a','#6e5a2c','#4a2d4f','#7a4a2a','#31484a','#5c1f2b'];
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
@@ -144,7 +162,7 @@ const kindLabel=()=>{$('kind').textContent=cur.kind==='diario'?'📰 Periódico'
 const doneLabel=()=>{const on=cur.readOn===iso(new Date());$('done').classList.toggle('on',on);$('done').textContent=on?'済 Leído hoy':'済 Leí hoy'};
 $('back').onclick=close;
 $('kind').onclick=async()=>{cur.kind=cur.kind==='diario'?'libro':'diario';await save(cur);kindLabel();toNotion(cur)};
-$('del').onclick=async()=>{if(!confirm('¿Quitar "'+cur.title+'" de este equipo? Tu archivo original no se borra.'))return;const id=cur.id;close();await db('files','readwrite',s=>s.delete(id));await db('meta','readwrite',s=>s.delete(id));paint()};
+$('del').onclick=async()=>{if(!confirm('¿Quitar "'+cur.title+'" de este equipo? Tu archivo original no se borra.'))return;const id=cur.id;localStorage.setItem('biblioteca-quitados',JSON.stringify([...gone(),id]));close();await db('files','readwrite',s=>s.delete(id));await db('meta','readwrite',s=>s.delete(id));paint()};
 const go=d=>{if($('zoom').classList.contains('on')){index=Math.max(0,Math.min(cur.pages-1,index+d));flip.turnToPage(index);cur.last=index;save(cur);label();around(index);zoom();return}d>0?flip.flipNext():flip.flipPrev()};
 $('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
 $('num').onclick=()=>{const n=parseInt(prompt('¿Ir a qué página? (1–'+cur.pages+')'),10);if(n>=1&&n<=cur.pages){index=n-1;flip.turnToPage(index);cur.last=index;save(cur);label();around(index);if($('zoom').classList.contains('on'))zoom()}};
