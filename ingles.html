@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Sala de inglés</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png"><link rel="stylesheet" href="sala.css"></head><body><main>
+<a class="back" href="./">← Mi Hoy</a>
+<div class="hero" style="background-image:url(img/ingles.jpg)"><div class="lantern">英</div><h1>英語</h1><p>eigo · inglés para conversar</p></div>
+<div class="tabs"><button class="on" data-s="talk"><b>話す</b>Conversar</button><button data-s="rep"><b>復習</b>Repasar</button></div>
+
+<section id="talk">
+  <div class="chips" id="topics"></div>
+  <div class="paper">
+    <div class="soft" id="n"></div>
+    <div class="big" id="q" lang="en"></div>
+    <div class="row"><button id="hear">▶ Escuchar</button><button id="slow">Lento</button><button id="rec" class="red">● Grabar mi respuesta</button></div>
+    <audio id="play" controls hidden></audio>
+    <div class="row"><button id="sr" hidden>🎙 ¿Me entiende?</button><button id="show">Ver una respuesta</button></div>
+    <div class="soft" id="heard"></div>
+    <div id="model" hidden><div class="ans" id="a" lang="en"></div><div class="soft" id="es"></div><div class="row"><button id="hearA">▶ Escuchar respuesta</button></div></div>
+    <div class="row"><button id="next" class="green">Siguiente →</button></div>
+  </div>
+</section>
+
+<section id="rep" hidden>
+  <div class="paper"><div class="soft" id="left"></div><div class="big" id="front"></div>
+    <div id="back" hidden><div class="ans" id="backT" lang="en"></div></div>
+    <div class="row" id="r1"><button id="flip">Ver en inglés</button></div>
+    <div class="row" id="r2" hidden><button id="say">▶ Escuchar</button><button id="no" class="red">No me salió</button><button id="yes" class="green">Me salió</button></div>
+  </div>
+  <form class="add" id="add"><input id="es1" placeholder="En español" required maxlength="120"><input id="en1" placeholder="En inglés" required maxlength="120" lang="en"><button>+ Mi frase</button></form>
+</section>
+
+<button class="stamp" id="stamp"></button><div id="msg" role="status"></div><div id="cfg"></div>
+</main>
+<script src="sala.js"></script>
+<script>
+/* [pregunta, respuesta modelo, en español] */
+const T={
+'Entrevista':[
+["Tell me about yourself.","I'm an economist. I'm interested in public management and financial planning, and I'm preparing to take on new challenges.","Soy economista. Me interesan la gestión pública y la planificación financiera, y me preparo para nuevos retos."],
+["Why do you want this job?","I want to use what I studied and keep learning. This role lets me do both.","Quiero usar lo que estudié y seguir aprendiendo. Este puesto me permite ambas cosas."],
+["What are your strengths?","I'm organized and I learn fast. For example, I plan my week and follow it.","Soy ordenado y aprendo rápido. Por ejemplo, planifico mi semana y la cumplo."],
+["What is your biggest weakness?","Speaking English under pressure. That's why I practice every day.","Hablar inglés bajo presión. Por eso practico todos los días."],
+["Tell me about a difficult situation.","I had several deadlines in the same week. I made a list, set priorities and finished on time.","Tenía varias entregas en la misma semana. Hice una lista, prioricé y terminé a tiempo."],
+["Where do you see yourself in five years?","I want to be a solid analyst, leading projects in planning or budgeting.","Quiero ser un buen analista, liderando proyectos de planificación o presupuesto."],
+["Do you have any questions for us?","Yes. What would success look like in the first six months?","Sí. ¿Qué sería hacerlo bien en los primeros seis meses?"]],
+'Día a día':[
+["How are you today?","I'm doing well, thanks. I've had a busy morning. How about you?","Estoy bien, gracias. Tuve una mañana ocupada. ¿Y tú?"],
+["What did you do this morning?","I did some exercise, had breakfast and then I studied for a while.","Hice ejercicio, desayuné y luego estudié un rato."],
+["What do you do in your free time?","I play volleyball, read and try to learn some music.","Juego vóley, leo y trato de aprender algo de música."],
+["What are your plans for the weekend?","I'm going to spend time with my family and maybe cook something.","Voy a pasar tiempo con mi familia y quizá cocinar algo."],
+["Can you say that again, please?","Sure. I'll say it more slowly.","Claro. Lo digo más despacio."]],
+'Reunión':[
+["Can you give us a quick update?","Sure. We finished the first part, and we're working on the report now.","Claro. Terminamos la primera parte y ahora trabajamos en el informe."],
+["What do you think about this budget?","I think it's reasonable, but I'd like to check the assumptions.","Creo que es razonable, pero me gustaría revisar los supuestos."],
+["Why is there a variance?","Costs went up, mainly because of transport.","Los costos subieron, sobre todo por el transporte."],
+["When can you send it?","I can send it by Friday morning.","Puedo enviarlo el viernes por la mañana."],
+["I didn't follow you. Could you explain?","Of course. Let me give you an example.","Por supuesto. Te doy un ejemplo."]],
+'Opinar':[
+["What's happening in the economy lately?","I've been reading about prices and interest rates. They affect families directly.","He estado leyendo sobre precios y tasas de interés. Afectan directamente a las familias."],
+["Is mining important for Peru?","Yes, it is. It brings exports and jobs, but communities must benefit too.","Sí. Trae exportaciones y empleo, pero las comunidades también deben beneficiarse."],
+["What book are you reading?","I'm reading about finance. It helps me understand my work better.","Estoy leyendo sobre finanzas. Me ayuda a entender mejor mi trabajo."]]};
+
+let topic='Entrevista',i=0,rec=null;
+const q=()=>T[topic][i];
+function show(){
+  $('n').textContent=topic+' · '+(i+1)+' de '+T[topic].length;
+  $('q').textContent=q()[0];$('a').textContent=q()[1];$('es').textContent=q()[2];
+  $('model').hidden=true;$('play').hidden=true;$('heard').textContent='';
+}
+$('topics').innerHTML=Object.keys(T).map(k=>'<button>'+k+'</button>').join('');
+[...$('topics').children].forEach(b=>{b.classList.toggle('on',b.textContent===topic);b.onclick=()=>{topic=b.textContent;i=0;[...$('topics').children].forEach(x=>x.classList.toggle('on',x===b));show()}});
+$('hear').onclick=()=>speak(q()[0],'en-US');$('slow').onclick=()=>speak(q()[0],'en-US',.6);$('hearA').onclick=()=>speak(q()[1],'en-US');
+$('show').onclick=()=>$('model').hidden=false;
+$('next').onclick=()=>{if(rec)rec.stop();i=(i+1)%T[topic].length;show();speak(q()[0],'en-US')};
+$('rec').onclick=async()=>{
+  if(rec){rec.stop();return}
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:true}),bits=[];rec=new MediaRecorder(s);
+    rec.ondataavailable=e=>bits.push(e.data);
+    rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());$('play').src=URL.createObjectURL(new Blob(bits,{type:rec.mimeType}));$('play').hidden=false;$('rec').textContent='● Grabar otra vez';rec=null};
+    rec.start();$('rec').textContent='■ Terminar';
+  }catch(e){$('msg').textContent='Permite el micrófono para grabarte.'}
+};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){$('sr').hidden=false;$('sr').onclick=()=>{
+  if(rec)return;const r=new SR();r.lang='en-US';$('heard').textContent='Te escucho…';
+  r.onresult=e=>$('heard').textContent='Entendí: “'+e.results[0][0].transcript+'”';
+  r.onerror=()=>$('heard').textContent='No pude escucharte. Usa “Grabar mi respuesta”.';
+  r.onend=()=>{if($('heard').textContent==='Te escucho…')$('heard').textContent='No entendí nada. Prueba otra vez.'};
+  try{r.start()}catch(e){}
+}}
+
+const d=deck('sala-ingles-repaso');let card=null;
+const cards=()=>Object.values(T).flat().map(x=>({id:x[0],es:x[2],en:x[1]})).concat(read('sala-ingles-mias',[]));
+function nextCard(){
+  const due=d.due(cards());card=due[0]||null;
+  $('left').textContent=card?due.length+' por repasar · '+d.learned(cards())+' aprendidas':d.learned(cards())+' aprendidas';
+  $('front').textContent=card?card.es:'Terminaste por hoy 🎉';
+  $('backT').textContent=card?card.en:'';$('back').hidden=true;$('r1').hidden=!card;$('r2').hidden=true;
+}
+$('flip').onclick=()=>{$('back').hidden=false;$('r1').hidden=true;$('r2').hidden=false};
+$('say').onclick=()=>speak(card.en,'en-US');
+$('yes').onclick=()=>{d.grade(card,true);nextCard()};
+$('no').onclick=()=>{d.grade(card,false);const due=d.due(cards()).filter(c=>c.id!==card.id);if(due.length){card=due[0];$('front').textContent=card.es;$('backT').textContent=card.en}$('back').hidden=true;$('r1').hidden=false;$('r2').hidden=true};
+$('add').onsubmit=e=>{e.preventDefault();const es=$('es1').value.trim(),en=$('en1').value.trim();if(!es||!en)return;
+  write('sala-ingles-mias',read('sala-ingles-mias',[]).concat({id:'m'+Date.now(),es,en}));e.target.reset();nextCard();$('msg').textContent='Frase añadida ✓'};
+tabs();show();nextCard();stamp('🗣️ Inglés','Inglés');
+</script></body></html>

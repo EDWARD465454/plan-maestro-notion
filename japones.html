@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Sala de japonés</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png"><link rel="stylesheet" href="sala.css"></head><body><main>
+<a class="back" href="./">← Mi Hoy</a>
+<div class="hero" style="background-image:url(img/cover.jpg)"><div class="lantern">日</div><h1>日本語</h1><p>nihongo · japonés paso a paso</p></div>
+<div class="tabs"><button class="on" data-s="rep"><b>復習</b>Repasar</button><button data-s="tab"><b>かな</b>Kana</button><button data-s="wri"><b>書く</b>Escribir</button></div>
+
+<section id="rep">
+  <div class="chips" id="sets"></div>
+  <div class="paper"><div class="soft" id="left"></div><div id="front" lang="ja"></div>
+    <div id="back" hidden><div class="ans" id="backT"></div></div>
+    <div class="row" id="r1"><button id="flip">Ver respuesta</button><button id="say">▶ Oír</button></div>
+    <div class="row" id="r2" hidden><button id="say2">▶ Oír</button><button id="no" class="red">No lo sabía</button><button id="yes" class="green">Lo sabía</button></div>
+  </div>
+  <form class="add" id="add"><input id="jp1" placeholder="Palabra en japonés" required maxlength="40" lang="ja"><input id="es1" placeholder="Qué significa" required maxlength="80"><button>+ Mi palabra</button></form>
+</section>
+
+<section id="tab" hidden>
+  <div class="chips"><button class="on" id="hi">ひら Hiragana</button><button id="ka">カタ Katakana</button></div>
+  <div class="kana" id="grid"></div>
+</section>
+
+<section id="wri" hidden>
+  <div class="paper"><div class="soft" id="wn"></div>
+    <canvas id="pad" width="600" height="600" aria-label="Escribe encima con el dedo"></canvas>
+    <div class="row"><button id="prev">←</button><button id="hearW">▶ Oír</button><button id="clear">Borrar</button><button id="guide">Ocultar guía</button><button id="nextW" class="green">→</button></div>
+  </div>
+</section>
+
+<button class="stamp" id="stamp"></button><div id="msg" role="status"></div><div id="cfg"></div>
+</main>
+<script src="sala.js"></script>
+<script>
+const RO='a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya - yu - yo ra ri ru re ro wa - - - wo n'.split(' ');
+const HI=[...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもや-ゆ-よらりるれろわ---をん'];
+const KA=[...'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤ-ユ-ヨラリルレロワ---ヲン'];
+const kana=set=>set.map((k,i)=>({id:k,jp:k,sub:RO[i],es:''})).filter(c=>c.jp!=='-');
+/* [japonés, romaji, español] */
+const W=`こんにちは konnichiwa hola_(de_día)
+おはよう ohayō buenos_días
+こんばんは konbanwa buenas_noches_(al_saludar)
+おやすみ oyasumi que_descanses
+ありがとう arigatō gracias
+すみません sumimasen disculpe
+はい hai sí
+いいえ iie no
+おねがいします onegaishimasu por_favor
+はじめまして hajimemashite mucho_gusto
+わたし watashi yo
+なまえ namae nombre
+ともだち tomodachi amigo
+かぞく kazoku familia
+せんせい sensei profesor
+がくせい gakusei estudiante
+しごと shigoto trabajo
+かいしゃ kaisha empresa
+けいざい keizai economía
+おかね okane dinero
+ほん hon libro
+しんぶん shinbun periódico
+おんがく ongaku música
+ねこ neko gato
+いぬ inu perro
+みず mizu agua
+おちゃ ocha té
+ごはん gohan arroz,_comida
+あさ asa mañana
+よる yoru noche
+きょう kyō hoy
+あした ashita mañana_(el_día_siguiente)
+いち ichi uno
+に ni dos
+さん san tres
+よん yon cuatro
+ご go cinco
+ろく roku seis
+なな nana siete
+はち hachi ocho
+きゅう kyū nueve
+じゅう jū diez`.split('\n').map(l=>{const [jp,sub,es]=l.split(' ');return{id:jp,jp,sub,es:es.replace(/_/g,' ')}});
+const SETS={'Hiragana':()=>kana(HI),'Katakana':()=>kana(KA),'Palabras':()=>W.concat(read('sala-japones-mias',[]))};
+
+const d=deck('sala-japones-repaso');let set='Hiragana',card=null,shown=0;
+function paint(){
+  const all=SETS[set](),due=d.due(all);
+  $('left').textContent=(card?due.length+' por repasar · ':'')+d.learned(all)+' de '+all.length+' aprendidos';
+  $('front').textContent=card?card.jp:'🎉';$('front').className=card&&card.jp.length>2?'big':'huge';
+  $('backT').textContent=card?[card.sub,card.es].filter(Boolean).join(' · '):'';
+  $('back').hidden=true;$('r1').hidden=!card;$('r2').hidden=true;
+}
+function nextCard(skip){const due=d.due(SETS[set]());card=due.find(c=>c.id!==skip)||due[0]||null;paint()}
+$('sets').innerHTML=Object.keys(SETS).map(k=>'<button>'+k+'</button>').join('');
+[...$('sets').children].forEach(b=>{b.classList.toggle('on',b.textContent===set);b.onclick=()=>{set=b.textContent;[...$('sets').children].forEach(x=>x.classList.toggle('on',x===b));nextCard()}});
+$('flip').onclick=()=>{$('back').hidden=false;$('r1').hidden=true;$('r2').hidden=false};
+$('say').onclick=$('say2').onclick=()=>speak(card.jp,'ja-JP',.8);
+$('yes').onclick=()=>{d.grade(card,true);nextCard()};
+$('no').onclick=()=>{d.grade(card,false);nextCard(card.id)};
+$('add').onsubmit=e=>{e.preventDefault();const jp=$('jp1').value.trim(),es=$('es1').value.trim();if(!jp||!es)return;
+  write('sala-japones-mias',read('sala-japones-mias',[]).concat({id:'m'+Date.now(),jp,sub:'',es}));e.target.reset();if(set==='Palabras')nextCard();$('msg').textContent='Palabra añadida ✓'};
+
+let script=HI;
+function grid(){
+  $('grid').innerHTML=script.map((k,i)=>k==='-'?'<span></span>':'<button data-i="'+i+'" lang="ja">'+k+'<small>'+RO[i]+'</small></button>').join('');
+  $('grid').querySelectorAll('button').forEach(b=>b.onclick=()=>{speak(script[b.dataset.i],'ja-JP',.8);$('grid').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));at=list().findIndex(c=>c.jp===script[b.dataset.i]);draw()});
+}
+for(const [id,s] of [['hi',HI],['ka',KA]])$(id).onclick=()=>{script=s;$('hi').classList.toggle('on',id==='hi');$('ka').classList.toggle('on',id==='ka');at=0;grid();draw()};
+
+const list=()=>kana(script),cv=$('pad'),g=cv.getContext('2d');let at=0,guide=true,down=false;
+function draw(){
+  const c=list()[at];g.clearRect(0,0,600,600);
+  g.strokeStyle='#d9ccae';g.lineWidth=2;g.setLineDash([12,12]);g.beginPath();g.moveTo(300,0);g.lineTo(300,600);g.moveTo(0,300);g.lineTo(600,300);g.stroke();g.setLineDash([]);
+  if(guide){g.fillStyle='#e4d8bd';g.font='430px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.jp,300,320)}
+  $('wn').textContent=c.sub+(guide?' · repasa encima':' · escríbelo de memoria');
+}
+const point=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*600/r.height]};
+cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);g.strokeStyle='#1d1a16';g.lineWidth=22;g.lineCap=g.lineJoin='round';g.beginPath();const p=point(e);g.moveTo(...p);g.lineTo(p[0]+.1,p[1]);g.stroke()};
+cv.onpointermove=e=>{if(!down)return;g.lineTo(...point(e));g.stroke()};
+cv.onpointerup=cv.onpointercancel=()=>down=false;
+const step=n=>{at=(at+n+list().length)%list().length;draw()};
+$('prev').onclick=()=>step(-1);$('nextW').onclick=()=>step(1);$('clear').onclick=draw;
+$('hearW').onclick=()=>speak(list()[at].jp,'ja-JP',.8);
+$('guide').onclick=()=>{guide=!guide;$('guide').textContent=guide?'Ocultar guía':'Ver guía';draw()};
+tabs();nextCard();grid();draw();stamp('🇯🇵 Japonés','Japonés');
+</script></body></html>
