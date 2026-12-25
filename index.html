@@ -143,16 +143,20 @@ function petals(){for(var i=0;i<36;i++){var p=el('div','petal');p.style.left=Mat
 /* notion */
 function parse(res){var p=res.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}if(p&&typeof p==='object')return p;
  var t=(res.content||[]).filter(function(x){return x.type==='text'})[0];return JSON.parse(t.text)}
-function fail(e){var c=e&&e.code;$('msg').textContent=c==='server_not_connected'?'Conecta en claude.ai y recarga':c==='approval_required'?'Permite el acceso a y recarga':'No pude hablar con. Recarga e intenta otra vez.'}
+function fail(e){$('msg').textContent='No pude leer los datos. Recarga e intenta otra vez.'}
 function watch(key){
  mcp.watchTool('Notion','notion-query-data-sources',{data:{mode:'view',view_url:VIEW[key],page_size:key==='h'?30:100}},function(ev){
   if(ev.type==='error'){if(!data[key])fail(ev.error);return}
-  try{var res=parse(ev.result).results;if(key==='h')week=res;data[key]=key==='h'?res.filter(function(r){return String(r['date:Fecha:start']).slice(0,10)===TODAY}):res;if(data.h&&data.t&&data.c&&data.p)$('msg').textContent='';paint()}catch(e){fail(e)}
+  try{var res=parse(ev.result).results;settle(key,res);if(key==='h')week=res;data[key]=key==='h'?res.filter(function(r){return String(r['date:Fecha:start']).slice(0,10)===TODAY}):res;if(data.h&&data.t&&data.c&&data.p)$('msg').textContent='';paint()}catch(e){fail(e)}
  },{refetchInterval:60000})}
 function write(url,props,undo){return mcp.callTool('Notion','notion-update-page',{page_id:url,command:'update_properties',properties:props,allow_async:false}).catch(function(e){if(undo)undo();paint();tone([220],.4);$('msg').textContent='No se guardó. Inténtalo otra vez.'})}
 function create(ds,props){return mcp.callTool('Notion','notion-create-pages',{parent:{type:'data_source_id',data_source_id:ds.slice(13)},pages:[{properties:props}],allow_async:false}).then(function(r){var p=parse(r);return p.pages[0].url||p.pages[0].id})}
 function val(r,k){return over[r.url]&&k in over[r.url]?over[r.url][k]:r[k]}
-function set(url,k,v){(over[url]=over[url]||{})[k]=v}
+var since={};
+function set(url,k,v){(over[url]=over[url]||{})[k]=v;since[url+k]=Date.now()}
+/* lo que ya llegó manda: así se ven los cambios hechos en Notion o en otro equipo */
+function settle(key,res){res.forEach(function(r){var o=over[r.url];if(o)Object.keys(o).forEach(function(k){if(r[k]===o[k]||Date.now()-since[r.url+k]>20000)delete o[k]})});
+ if(added[key])added[key]=added[key].filter(function(a){return !res.some(function(r){return r.url===a.url})})}
 /* hábitos */
 function isOn(k){return (data.h||[]).some(function(x){return val(x,k)==='__YES__'})}
 function paintH(){var all=data.h||[],r=all.filter(function(x){return x['Día']})[0]||all[0],n=0;$('hs').replaceChildren.apply($('hs'),HAB.map(function(k){var on=isOn(k);if(on)n++;
@@ -260,7 +264,7 @@ DAY.forEach(function(d,i){var b=el('button'),k=el('b','',d[0]),s=el('span','',d[
 setInterval(function(){if(iso(new Date())!==TODAY&&!dirty&&!document.activeElement.matches('input'))location.reload();else moment()},60000);
 paint();
 (async function(){mcp=window.claude?await window.claude.use('mcp'):null;
- if(!mcp){$('msg').textContent='Ábrelo en claude.ai con conectado';return}
+ if(!mcp){$('msg').textContent='No se pudo iniciar. Recarga la página.';return}
  Object.keys(VIEW).forEach(watch);
 })();
 </script><script type="module" src="cat.js"></script>

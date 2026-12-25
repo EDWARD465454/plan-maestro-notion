@@ -48,17 +48,32 @@ async function props(k, p) {
   }
   return out;
 }
-const query = async (k, filter) => (await notion(`data_sources/${DS[k]}/query`, 'POST', { filter, page_size: 100 })).results.map(flat);
+async function query(k, filter) { // todas las páginas, de la más antigua a la más nueva
+  const out = []; let start_cursor;
+  do {
+    const j = await notion(`data_sources/${DS[k]}/query`, 'POST', { filter, page_size: 100, start_cursor, sorts: [{ timestamp: 'created_time', direction: 'ascending' }] });
+    out.push(...j.results.map(flat));
+    start_cursor = j.has_more ? j.next_cursor : undefined;
+  } while (start_cursor);
+  return out;
+}
 const create = (k, properties) => notion('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: DS[k] }, properties });
+
+const making = {}; // evita crear dos veces la fila del mismo día
+function todayRow(today) {
+  if (!making[today]) {
+    const name = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][new Date(today + 'T12:00:00Z').getUTCDay()] + ' ' + Number(today.slice(8));
+    making[today] = props('h', { 'Día': name, 'date:Fecha:start': today }).then(p => create('h', p)).then(flat)
+      .finally(() => setTimeout(() => delete making[today], 15000));
+  }
+  return making[today];
+}
 
 async function state(today) {
   const from = new Date(today + 'T12:00:00Z'); from.setUTCDate(from.getUTCDate() - 8);
   const range = { and: [{ property: 'Fecha', date: { on_or_after: from.toISOString().slice(0, 10) } }, { property: 'Fecha', date: { on_or_before: today } }] };
   const h = await query('h', range);
-  if (!h.some(r => (r['date:Fecha:start'] || '').startsWith(today))) { // crea la fila de hoy si falta
-    const name = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][new Date(today + 'T12:00:00Z').getUTCDay()] + ' ' + Number(today.slice(8));
-    h.push(flat(await create('h', await props('h', { 'Día': name, 'date:Fecha:start': today }))));
-  }
+  if (!h.some(r => (r['date:Fecha:start'] || '').startsWith(today))) h.push(await todayRow(today)); // crea la fila de hoy si falta
   const [t, p] = await Promise.all([query('t', { property: 'Hecho', checkbox: { equals: false } }), query('p', { property: 'Pagado', checkbox: { equals: false } })]);
   return { h, t, p };
 }
