@@ -20,6 +20,7 @@ h2{margin:18px 0 8px;font-size:24px;font-weight:600}h2 small{font-size:13px;colo
 .spine{flex:none;position:relative;border-radius:5px 5px 1px 1px;writing-mode:vertical-rl;padding:14px 4px;font-size:14px;letter-spacing:1px;color:#f3e3bd;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background-image:linear-gradient(90deg,#0007,#fff2 28%,#0000 55%,#0008),repeating-linear-gradient(0deg,#0000 0 2px,#0000000d 2px 3px);box-shadow:2px 0 6px #0008;transition:transform .2s;text-align:left}
 .spine::before,.spine::after{content:"";position:absolute;left:0;right:0;height:3px;background:#d9b65a99}.spine::before{top:8px}.spine::after{bottom:8px}
 .spine:hover{transform:translateY(-10px)}
+.tag{flex:none;writing-mode:vertical-rl;margin:0 4px 0 12px;padding:10px 5px;max-height:250px;overflow:hidden;white-space:nowrap;font-size:12px;color:#2a1b10;background:linear-gradient(90deg,#b8945a,#e8d3a0,#a8844a);border-radius:3px 3px 0 0;box-shadow:0 4px 10px #0009}
 .spine{border-top:5px solid #e8dcc0;filter:drop-shadow(5px 0 3px #0008)}
 .front{flex:none;width:170px;height:246px;margin:0 8px;border-radius:2px 7px 7px 2px;background:#eee4cf center/cover;box-shadow:inset 7px 0 9px -6px #000b,8px 10px 20px #000c;position:relative;animation:pull .35s ease-out}
 .front::after{content:"開く · abrir";position:absolute;left:0;right:0;bottom:0;padding:6px;text-align:center;background:#120d0ad9;font-size:13px}
@@ -97,7 +98,9 @@ async function habit(column){const today=iso(new Date());
 function guess(name,path='',when=Date.now()){const title=name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim().slice(0,90);
  const d=name.match(/(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d)/),e=name.match(/(\d\d)[-_. ](\d\d)[-_. ](20\d\d)/);
  let date=d?`${d[1]}-${d[2]}-${d[3]}`:e?`${e[3]}-${e[2]}-${e[1]}`:iso(new Date(when));if(isNaN(new Date(date)))date=iso(new Date(when));
- const kind=/gesti[oó]n|times|guardian|peruano|diario|economist|journal|financial|semana econ|nikkei|peri[oó]dico/i.test(path+'/'+name)?'diario':'libro';return{title,date,kind}}
+ /* manda la subcarpeta: "libros…" son libros; "diarios", "periódicos" o "Gestión" son periódicos */
+ const folder=path.split('/').slice(1).join(' / ');
+ const kind=/libro/i.test(folder)?'libro':/diario|peri[oó]dico|gesti[oó]n|revista/i.test(folder)||/gesti[oó]n|times|guardian|peruano|diario|economist|journal|financial|semana econ|nikkei|peri[oó]dico/i.test(name)?'diario':'libro';return{title,date,kind,folder}}
 async function cover(doc){const p=await doc.getPage(1),v=p.getViewport({scale:1}),vp=p.getViewport({scale:480/v.width}),c=el('canvas');c.width=vp.width;c.height=vp.height;
  await p.render({canvasContext:c.getContext('2d'),canvas:c,viewport:vp}).promise;return{img:c.toDataURL('image/jpeg',.8),ratio:v.height/v.width}}
 async function add(items){const list=items.filter(x=>/pdf$/i.test(x.file.type)||/\.pdf$/i.test(x.file.name));if(!list.length)return say('Elige archivos PDF.');
@@ -128,6 +131,10 @@ async function sync(ask){const dir=await db('folder','readonly',s=>s.get('dir'))
  try{say('Buscando PDF en la carpeta…');const found=(await scan(dir,3,[],dir.name)).sort((a,b)=>b.file.lastModified-a.file.lastModified);
   const have=new Set(await db('meta','readonly',s=>s.getAllKeys())),fresh=found.filter(x=>!have.has(x.file.name+'·'+x.file.size));
   if(fresh.length)await add(fresh.slice(0,limit));else say(found.length?'':'No hay PDF en esa carpeta todavía.');
+  /* si moviste un PDF de subcarpeta, se reacomoda */
+  let moved=0;for(const x of found){const id=x.file.name+'·'+x.file.size;if(!have.has(id))continue;const m=await db('meta','readonly',s=>s.get(id)),g=guess(x.file.name,x.path,x.file.lastModified);
+   if(m.folder!==g.folder){m.folder=g.folder;if(!m.manual)m.kind=g.kind;await save(m);await db('files','readwrite',s=>s.put(x.handle,id));moved++}}
+  if(moved)await paint();
   const left=Math.max(0,fresh.length-limit);$('more').hidden=!left;$('more').textContent=`Cargar ${Math.min(20,left)} más antiguos (quedan ${left})`}catch(e){console.error(e);say('No pude leer la carpeta. Elígela otra vez.');await db('folder','readwrite',s=>s.delete('dir'))}finally{syncing=false}}
 if(window.showDirectoryPicker){$('folder').hidden=false;
  $('folder').onclick=async()=>{if(await db('folder','readonly',s=>s.get('dir')))return sync(true);
@@ -142,18 +149,18 @@ async function paint(){const all=(await db('meta','readonly',s=>s.getAll())).sor
  shelfFlow(all);
  const spineAll=localStorage.getItem('biblioteca-lomos')==='1';$('as').textContent=spineAll?'ver como portadas':'ver como libros';
  $('papers').hidden=$('papers').nextElementSibling.hidden=spineAll;
- const papers=spineAll?[]:all.filter(m=>m.kind==='diario').sort((a,b)=>b.date.localeCompare(a.date)),books=spineAll?all:all.filter(m=>m.kind!=='diario');
+ const papers=spineAll?[]:all.filter(m=>m.kind==='diario').sort((a,b)=>b.date.localeCompare(a.date)),books=(spineAll?all:all.filter(m=>m.kind!=='diario')).sort((a,b)=>(a.folder||'').localeCompare(b.folder||''));
  $('papers').replaceChildren(...(papers.length?papers.map(m=>{const b=el('button','paper'),i=el('i',m.done?'done':'');i.style.backgroundImage=`url(${m.cover})`;b.append(i,el('span','',m.date.split('-').reverse().join('/')+' · '+m.title));b.title=m.title;b.onclick=()=>openBook(m,i);return b}):[el('div','empty',spineAll?'Están en el estante de abajo, como libros.':'Aún no hay periódicos. Agrega tu primer PDF de Gestión.')]));
- $('books').replaceChildren(...(books.length?books.map(m=>{const h=hash(m.id);
+ $('books').replaceChildren(...(books.length?books.flatMap((m,i)=>{const h=hash(m.id),tag=m.folder&&m.folder!==(books[i-1]||{}).folder?[el('div','tag',m.folder)]:[],item=(()=>{
   if(m.id===pulled){const b=el('button','front');b.style.backgroundImage=`url(${m.cover})`;b.setAttribute('aria-label','Abrir '+m.title);b.onclick=()=>openBook(m,b);return b}
-  const b=el('button','spine',m.kind==='diario'?m.date.split('-').reverse().slice(0,2).join('/')+' · '+m.title:m.title);b.style.backgroundColor=CLOTH[h%8];b.style.height=200+h%46+'px';b.style.width=Math.min(66,28+m.pages/12)+'px';b.title=m.title;b.onclick=()=>{pulled=m.id;paint()};return b}):[el('div','empty','Tu estante de libros está vacío.')]))}
+  const b=el('button','spine',m.kind==='diario'?m.date.split('-').reverse().slice(0,2).join('/')+' · '+m.title:m.title);b.style.backgroundColor=CLOTH[h%8];b.style.height=200+h%46+'px';b.style.width=Math.min(66,28+m.pages/12)+'px';b.title=m.title;b.onclick=()=>{pulled=m.id;paint()};return b})();return[...tag,item]}):[el('div','empty','Tu estante de libros está vacío.')]))}
 $('as').onclick=()=>{localStorage.setItem('biblioteca-lomos',localStorage.getItem('biblioteca-lomos')==='1'?'0':'1');paint()};
 /* carrusel de portadas (Cover Flow UI, MIT: vendor/cover-flow.LICENSE); delante, lo último que abriste */
 const dmy=d=>d.split('-').reverse().join('/');
 function shelfFlow(all){$('flowbox').hidden=!all.length;
  const list=[...all].sort((a,b)=>(b.opened||b.added)-(a.opened||a.added));
  coverFlow($('flow'),list.length?{key:list[0].id,aspectRatio:2/3,noun:'Portada',ariaLabel:'Portadas de la biblioteca',
-  items:list.map(m=>({id:m.id,title:m.title,subtitle:m.kind==='diario'?dmy(m.date):m.last?`vas en la página ${m.last+1} de ${m.pages}`:`${m.pages} páginas`,image:m.cover,data:m,
+  items:list.map(m=>({id:m.id,title:m.title,subtitle:m.kind==='diario'?dmy(m.date)+(m.folder?' · '+m.folder:''):m.last?`vas en la página ${m.last+1} de ${m.pages}`:`${m.pages} páginas`,image:m.cover,data:m,
    details:[{label:'Páginas',value:m.pages},{label:'Fecha',value:dmy(m.date)},{label:'Leído',value:m.readOn?dmy(m.readOn):'todavía no'}]})),
   onActivate:(i,item)=>{document.activeElement&&document.activeElement.blur();openBook(item.data,$('flow').querySelector(`[data-index="${i}"]`))}}:null)}
 /* abrir: la portada vuela al centro y se abre */
@@ -193,7 +200,7 @@ function close(){token++;jobs.clear();$('reader').classList.remove('on');$('zoom
 const kindLabel=()=>{$('kind').textContent=cur.kind==='diario'?'📰 Periódico':'📕 Libro'};
 const doneLabel=()=>{const on=cur.readOn===iso(new Date());$('done').classList.toggle('on',on);$('done').textContent=on?'済 Leído hoy':'済 Leí hoy'};
 $('back').onclick=close;
-$('kind').onclick=async()=>{cur.kind=cur.kind==='diario'?'libro':'diario';await save(cur);kindLabel();toNotion(cur)};
+$('kind').onclick=async()=>{cur.kind=cur.kind==='diario'?'libro':'diario';cur.manual=true;await save(cur);kindLabel();toNotion(cur)};
 $('del').onclick=async()=>{if(!confirm('¿Quitar "'+cur.title+'" de este equipo? Tu archivo original no se borra.'))return;const id=cur.id;localStorage.setItem('biblioteca-quitados',JSON.stringify([...gone(),id]));close();await db('files','readwrite',s=>s.delete(id));await db('meta','readwrite',s=>s.delete(id));paint()};
 const go=d=>{if($('zoom').classList.contains('on')){index=Math.max(0,Math.min(cur.pages-1,index+d));flip.turnToPage(index);cur.last=index;save(cur);label();around(index);zoom();return}d>0?flip.flipNext():flip.flipPrev()};
 $('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
