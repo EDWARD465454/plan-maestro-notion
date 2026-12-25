@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Biblioteca</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="vendor/cover-flow.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;background:#17130f;color:#f6eee0;padding:12px;min-height:100vh}
@@ -44,6 +45,10 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 #reader.lamp .page canvas,#reader.lamp #zoom canvas{filter:sepia(.35) brightness(.94) contrast(.97)}
 #zoom{position:absolute;inset:0;overflow:auto;background:#1b120bf2;display:none;z-index:5;text-align:center;touch-action:pan-x pan-y pinch-zoom}
 #zoom.on{display:block}#zoom canvas{display:inline-block;background:#f7efdc;margin:10px}
+#flow{border-radius:14px;overflow:hidden;background:radial-gradient(90% 60% at 50% 38%,#ffcf8a40,#0000 70%),linear-gradient(#1f1610,#0c0806);box-shadow:inset 0 14px 22px #000a}
+.cf{--cf-card:min(44vw,220px);--cf-ink:#f6eee0;--cf-ink-dim:#b9a98f;--cf-bg:#0c0806;--cf-font:inherit}
+.cf .cf-art{object-fit:cover;object-position:top}
+.cf .cf-bar{margin:14px auto 16px}
 @media(max-width:600px){header h1{font-size:34px}.paper,.paper i{width:120px}.paper i{height:166px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
@@ -52,6 +57,7 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <button class="add" id="folder" hidden></button>
 <div id="msg" role="status"></div>
 <button class="add" id="more" hidden></button>
+<div id="flowbox" hidden><h2><span lang="ja">表紙</span><small>hyōshi · Portadas</small></h2><div id="flow" data-cf-theme="dark"></div></div>
 <h2><span lang="ja">新聞</span><small>shinbun · Periódicos</small><button id="as" class="chip"></button></h2><div class="shelf" id="papers"></div><div class="plank"></div>
 <h2><span lang="ja">本棚</span><small>hondana · Libros</small></h2><div class="shelf" id="books"></div><div class="plank"></div>
 <footer><a href="./">⛩ Mi Hoy</a><a href="gestion.html">📰 Sala de Gestión</a></footer>
@@ -62,6 +68,7 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <div class="bar"><button id="prev" aria-label="Página anterior">◀</button><button id="num" aria-label="Ir a página"></button><button id="next" aria-label="Página siguiente">▶</button><button id="zm">🔍 Ampliar</button><button id="lamp">🏮 Luz cálida</button><button id="done">済 Leí hoy</button></div>
 </section>
 <script src="vendor/page-flip.browser.js"></script>
+<script src="vendor/cover-flow.js"></script>
 <script type="module">
 import * as pdfjs from './vendor/pdf.min.mjs';
 pdfjs.GlobalWorkerOptions.workerSrc='./vendor/pdf.worker.min.mjs';
@@ -91,7 +98,7 @@ function guess(name,path='',when=Date.now()){const title=name.replace(/\.pdf$/i,
  const d=name.match(/(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d)/),e=name.match(/(\d\d)[-_. ](\d\d)[-_. ](20\d\d)/);
  let date=d?`${d[1]}-${d[2]}-${d[3]}`:e?`${e[3]}-${e[2]}-${e[1]}`:iso(new Date(when));if(isNaN(new Date(date)))date=iso(new Date(when));
  const kind=/gesti[oó]n|times|guardian|peruano|diario|economist|journal|financial|semana econ|nikkei|peri[oó]dico/i.test(path+'/'+name)?'diario':'libro';return{title,date,kind}}
-async function cover(doc){const p=await doc.getPage(1),v=p.getViewport({scale:1}),vp=p.getViewport({scale:340/v.width}),c=el('canvas');c.width=vp.width;c.height=vp.height;
+async function cover(doc){const p=await doc.getPage(1),v=p.getViewport({scale:1}),vp=p.getViewport({scale:480/v.width}),c=el('canvas');c.width=vp.width;c.height=vp.height;
  await p.render({canvasContext:c.getContext('2d'),canvas:c,viewport:vp}).promise;return{img:c.toDataURL('image/jpeg',.8),ratio:v.height/v.width}}
 async function add(items){const list=items.filter(x=>/pdf$/i.test(x.file.type)||/\.pdf$/i.test(x.file.name));if(!list.length)return say('Elige archivos PDF.');
  navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
@@ -132,6 +139,7 @@ const CLOTH=['#8f2f27','#243a5e','#2f4f3a','#6e5a2c','#4a2d4f','#7a4a2a','#31484
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
 let pulled=null;
 async function paint(){const all=(await db('meta','readonly',s=>s.getAll())).sort((a,b)=>b.added-a.added);
+ shelfFlow(all);
  const spineAll=localStorage.getItem('biblioteca-lomos')==='1';$('as').textContent=spineAll?'ver como portadas':'ver como libros';
  $('papers').hidden=$('papers').nextElementSibling.hidden=spineAll;
  const papers=spineAll?[]:all.filter(m=>m.kind==='diario').sort((a,b)=>b.date.localeCompare(a.date)),books=spineAll?all:all.filter(m=>m.kind!=='diario');
@@ -140,6 +148,14 @@ async function paint(){const all=(await db('meta','readonly',s=>s.getAll())).sor
   if(m.id===pulled){const b=el('button','front');b.style.backgroundImage=`url(${m.cover})`;b.setAttribute('aria-label','Abrir '+m.title);b.onclick=()=>openBook(m,b);return b}
   const b=el('button','spine',m.kind==='diario'?m.date.split('-').reverse().slice(0,2).join('/')+' · '+m.title:m.title);b.style.backgroundColor=CLOTH[h%8];b.style.height=200+h%46+'px';b.style.width=Math.min(66,28+m.pages/12)+'px';b.title=m.title;b.onclick=()=>{pulled=m.id;paint()};return b}):[el('div','empty','Tu estante de libros está vacío.')]))}
 $('as').onclick=()=>{localStorage.setItem('biblioteca-lomos',localStorage.getItem('biblioteca-lomos')==='1'?'0':'1');paint()};
+/* carrusel de portadas (Cover Flow UI, MIT: vendor/cover-flow.LICENSE); delante, lo último que abriste */
+const dmy=d=>d.split('-').reverse().join('/');
+function shelfFlow(all){$('flowbox').hidden=!all.length;
+ const list=[...all].sort((a,b)=>(b.opened||b.added)-(a.opened||a.added));
+ coverFlow($('flow'),list.length?{key:list[0].id,aspectRatio:2/3,noun:'Portada',ariaLabel:'Portadas de la biblioteca',
+  items:list.map(m=>({id:m.id,title:m.title,subtitle:m.kind==='diario'?dmy(m.date):m.last?`vas en la página ${m.last+1} de ${m.pages}`:`${m.pages} páginas`,image:m.cover,data:m,
+   details:[{label:'Páginas',value:m.pages},{label:'Fecha',value:dmy(m.date)},{label:'Leído',value:m.readOn?dmy(m.readOn):'todavía no'}]})),
+  onActivate:(i,item)=>{document.activeElement&&document.activeElement.blur();openBook(item.data,$('flow').querySelector(`[data-index="${i}"]`))}}:null)}
 /* abrir: la portada vuela al centro y se abre */
 async function fly(from,img,ratio){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const r=from.getBoundingClientRect(),h=Math.min(innerHeight*.8,innerWidth*.6*ratio),w=h/ratio,f=el('div');f.id='fly';f.style.backgroundImage=`url(${img})`;document.body.append(f);
@@ -163,7 +179,9 @@ function build(){const stage=$('stage'),host=el('div');host.id='book';const W=st
  flip=new St.PageFlip(host,{width:w,height:h,size:'fixed',usePortrait:!two,showCover:true,maxShadowOpacity:.5,flippingTime:750,startPage:index,mobileScrollSupport:false});
  flip.loadFromHTML(pages);flip.on('flip',e=>{index=e.data;cur.last=index;save(cur);label();around(index)});
  label();around(index)}
-async function openBook(m,from){cur=m;index=Math.min(m.last||0,m.pages-1);
+let opening=false;
+async function openBook(m,from){if(opening||flip)return;opening=true;try{await show(m,from)}finally{opening=false}}
+async function show(m,from){cur=m;m.opened=Date.now();save(m);index=Math.min(m.last||0,m.pages-1);
  let blob=await db('files','readonly',s=>s.get(m.id));
  try{if(blob&&blob.getFile){if(blob.queryPermission&&await blob.queryPermission()!=='granted')await blob.requestPermission();blob=await blob.getFile()}}catch(e){console.error(e);blob=null}
  if(!blob)return say('No pude abrir el archivo. Toca el botón de la carpeta y vuelve a intentar.');
