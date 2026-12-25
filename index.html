@@ -80,9 +80,13 @@ h2{align-items:center;gap:12px;margin-top:28px}h2 .k{font:30px/1 var(--fude);col
 .cover{height:240px!important;position:relative}
 #bk{display:flex;gap:10px;justify-content:center;margin-top:28px;flex-wrap:wrap}#bk button,#bk label{border:1px solid #6b5a48;border-radius:20px;padding:9px 16px;font-size:13px;color:#cbb99a;cursor:pointer}
 @media(max-width:640px){#cat{width:175px;height:175px}#date{max-width:55%}}
-</style><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body><main>
+#open{display:none}
+.mini main{padding:8px}.mini main>:not(#cover):not(#koto):not(#open){display:none!important}
+.mini #open{display:block;margin:12px auto 0;width:max-content;background:#a8362d;border-radius:24px;padding:11px 26px;text-decoration:none;font-weight:700;color:#fff}
+</style><script>if(location.hash==='#mini')document.documentElement.className='mini'</script><script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body><main>
 <div class="cover" id="cover"><b id="date"></b><canvas id="cat" width="480" height="480" aria-label="Gato: tócalo"></canvas><button id="snd" aria-label="Sonido"><b></b></button></div>
 <div id="koto"><b lang="ja" id="kj"></b><span id="kt"></span></div>
+<a id="open" href="./" target="_blank" rel="noopener">⛩ Abrir mi Hoy</a>
 <div id="ds" role="group" aria-label="Momento del día"></div>
 <div id="msg" role="status"></div>
 <h2><span class="k" lang="ja">習慣</span><span class="t"><u>shūkan</u>Hábitos</span><small id="hn"></small></h2><div class="hs" id="hs"></div>
