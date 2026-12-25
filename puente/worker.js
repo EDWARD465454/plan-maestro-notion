@@ -5,6 +5,7 @@ const DS = {
   h: '44036afd-8685-8167-8fcd-000bf9fd3210', // Hábitos de cada día
   t: '44036afd-8685-812e-8edc-000b67192271', // Mis pendientes
   p: '44036afd-8685-8122-b0e9-000be943b4d9', // Mis pagos
+  g: '44136afd-8685-8118-baeb-000b3cbb4106', // Periódicos
 };
 let env_, schemas = {};
 
@@ -29,6 +30,8 @@ function flat(page) {
     else if (v.type === 'select') o[name] = v.select ? v.select.name : null;
     else if (v.type === 'number') o[name] = v.number;
     else if (v.type === 'date') o['date:' + name + ':start'] = v.date ? v.date.start : null;
+    else if (v.type === 'url') o[name] = v.url;
+    else if (v.type === 'files') { const x = v.files[0]; o[name] = x ? (x.file || x.external).url : null; }
   }
   return o;
 }
@@ -44,6 +47,7 @@ async function props(k, p) {
     else if (t === 'rich_text') out[key] = { rich_text: text };
     else if (t === 'checkbox') out[key] = { checkbox: v === '__YES__' };
     else if (t === 'select') out[key] = { select: v ? { name: v } : null };
+    else if (t === 'url') out[key] = { url: v || null };
     else if (t === 'number') out[key] = { number: v === '' || v == null ? null : Number(v) };
   }
   return out;
@@ -78,6 +82,28 @@ async function state(today) {
   return { h, t, p };
 }
 
+// titulares de fuentes públicas (RSS); no usan Notion
+const FEEDS = [
+  ['Gestión', 'https://gestion.pe/arc/outboundfeeds/rss/category/economia/?outputType=xml'],
+  ['BBC Mundo', 'https://feeds.bbci.co.uk/mundo/rss.xml'],
+  ['The Guardian', 'https://www.theguardian.com/business/economics/rss'],
+  ['New York Times', 'https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml'],
+  ['Nikkei Asia', 'https://asia.nikkei.com/rss/feed/nar'],
+];
+const plain = s => (s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+async function headlines() {
+  return Promise.all(FEEDS.map(async ([fuente, url]) => {
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (lector RSS)' }, cf: { cacheTtl: 900, cacheEverything: true } });
+      const xml = r.ok ? await r.text() : '';
+      const items = [...xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)].slice(0, 4).map(([x]) => ({
+        t: plain((x.match(/<title>([\s\S]*?)<\/title>/) || [])[1]), u: plain((x.match(/<link>([\s\S]*?)<\/link>/) || [])[1]),
+      })).filter(i => i.t && /^https:\/\//.test(i.u));
+      return { fuente, items };
+    } catch { return { fuente, items: [] }; }
+  }));
+}
+
 export default {
   async fetch(req, env) {
     env_ = env;
@@ -98,16 +124,21 @@ export default {
         const from = new Date(today + 'T12:00:00Z'); from.setUTCDate(from.getUTCDate() - 400);
         return send({ h: await query('h', { and: [{ property: 'Fecha', date: { on_or_after: from.toISOString().slice(0, 10) } }, { property: 'Fecha', date: { on_or_before: today } }] }) });
       }
+      if (req.method === 'GET' && url.pathname === '/gestion') { // los últimos 60 periódicos
+        const j = await notion(`data_sources/${DS.g}/query`, 'POST', { page_size: 60, sorts: [{ property: 'Fecha', direction: 'descending' }] });
+        return send({ g: j.results.map(flat) });
+      }
+      if (req.method === 'GET' && url.pathname === '/titulares') return send({ n: await headlines() });
       const body = await req.json();
       if (req.method === 'POST' && url.pathname === '/update') {
         if (!/^[0-9a-f-]{32,36}$/i.test(body.page_id)) return send({ error: 'Página no válida' }, 400);
         const page = await notion('pages/' + body.page_id);
-        const k = Object.keys(DS).find(x => DS[x] === page.parent.data_source_id); // solo estas tres tablas
+        const k = Object.keys(DS).find(x => DS[x] === page.parent.data_source_id); // solo las tablas de arriba
         if (!k) return send({ error: 'Página no permitida' }, 403);
         await notion('pages/' + body.page_id, 'PATCH', { properties: await props(k, body.props) });
         return send({ ok: true });
       }
-      if (req.method === 'POST' && url.pathname === '/create' && (body.kind === 't' || body.kind === 'p')) {
+      if (req.method === 'POST' && url.pathname === '/create' && ['t', 'p', 'g'].includes(body.kind)) {
         return send({ id: (await create(body.kind, await props(body.kind, body.props))).id });
       }
       return send({ error: 'No existe' }, 404);
