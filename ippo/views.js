@@ -169,12 +169,12 @@ function chart(){const c=$('chart');if(!c)return;const dpr=Math.min(2,devicePixe
 
 /* ---------- vistas ---------- */
 function hcard([id,name,jp,c,goal],h){const done=!!window.ippoHabits?.get()[id];let streak=done?1:0;for(let a=1;a<60&&hist(h,a);a++)streak++;
- return`<div class="hab${done?' on':''}" style="--c:${TONE[id]};--art:${art(TONE[id]).replace(/"/g,'&quot;')}"><button class="open" data-room="${id}"><span class="pic"><img src="img/room/card-${id}.webp" alt="" loading="lazy"></span><b>${jp}</b><span class="n">${name}</span><small>${goal} · 🔥 ${streak}</small></button>
+ return`<div class="hab${done?' on':''}" style="--c:${TONE[id]};--art:${art(TONE[id]).replace(/"/g,'&quot;')}"><button class="open" data-room="${id}"><span class="pic"><img src="img/room/card-${id}${HAT}.webp" alt="" loading="lazy"></span><b>${jp}</b><span class="n">${name}</span><small>${goal} · 🔥 ${streak}</small></button>
  <button class="tick" data-tick="${id}" aria-pressed="${done}" aria-label="${name} hecho">✓</button><div class="week">${[...Array(7)].map((_,i)=>`<i class="${hist(h,6-i)?'on':''}"></i>`).join('')}</div></div>`}
 let statsOpen=false;
 function dashboard(){const t=dayCount(0)/NH,w=[...Array(7)].reduce((a,_,d)=>a+dayCount(d),0)/(7*NH);
  return`<div class="col wide"><div class="cards">${HB.map(hcard).join('')}</div></div>
- <div class="col"><h3 class="sub">Por gusto, sin meta diaria</h3><div class="extras">${[['musica','音楽','Música'],['pintar','絵','Pintar'],['mente','心体','Mente y cuerpo']].map(([k,j,n])=>`<button data-room="${k}" style="--c:${TONE[k]}"><img src="img/room/card-${k}.webp" alt="" loading="lazy"><b>${j}</b><span>${n}</span></button>`).join('')}</div></div>
+ <div class="col"><h3 class="sub">Por gusto, sin meta diaria</h3><div class="extras">${[['musica','音楽','Música'],['pintar','絵','Pintar'],['mente','心体','Mente y cuerpo']].map(([k,j,n])=>`<button data-room="${k}" style="--c:${TONE[k]}"><img src="img/room/card-${k}${HAT}.webp" alt="" loading="lazy"><b>${j}</b><span>${n}</span></button>`).join('')}</div></div>
  <div class="col wide"><details class="stats"${statsOpen?' open':''}><summary>📊 Mis estadísticas</summary><div>
  <section class="kpis">${ring(t,'#e8962a','hoy',dayCount(0)+'/'+NH)}${ring(w,'#2f9e7d','semana',Math.round(w*100)+'%')}${ring(Math.min(1,racha()/21),'#e0527a','racha',racha()+'🔥')}</section>
  <section class="chartbox"><canvas id="chart" aria-label="Gráfico 3D de hábitos de la semana. Arrastra para girarlo."></canvas><p>↔ gira con el dedo</p></section>
