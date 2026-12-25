@@ -99,7 +99,8 @@ h2{align-items:center;gap:12px;margin-top:28px}h2 .k{font:30px/1 var(--fude);col
 <div class="chips" id="pchips"></div>
 <section id="yoru"><h2><span class="k" lang="ja">振り返り</span><span class="t"><u>furikaeri</u>Mirar atrás</span></h2><div class="mo" id="mo"></div>
 <form id="rf"><input type="text" id="rt" placeholder="Lo mejor de hoy…" aria-label="Lo mejor de hoy" maxlength="300"><button class="go">Guardar</button></form><div id="lan"></div></section>
-<div id="bk"><button id="exp">⬇ Guardar copia</button><label>⬆ Cargar copia<input id="imp" type="file" accept="application/json" hidden></label></div>
+<form id="nf" hidden><input type="text" id="nu" placeholder="https://….workers.dev" aria-label="Dirección del puente"><input type="password" id="nk" placeholder="Tu APP_KEY" aria-label="Clave" style="flex:1;background:#222;border:1px solid #3a3a3a;border-radius:10px;padding:10px 12px"><button class="go">Conectar</button><button type="button" id="noff">Desconectar</button></form>
+<div id="bk"><button id="nbtn" type="button"></button><button id="exp">⬇ Guardar copia</button><label>⬆ Cargar copia<input id="imp" type="file" accept="application/json" hidden></label></div>
 </main><div id="toast" role="status"><span id="tm"></span><button id="tu">Deshacer</button></div>
 <script src="store.js"></script>
 <script>

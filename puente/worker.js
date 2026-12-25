@@ -1,0 +1,97 @@
+// Puente entre tu página de GitHub y tu Notion (Cloudflare Worker).
+// Secretos que se configuran en Cloudflare, NUNCA aquí: NOTION_TOKEN y APP_KEY.
+const ORIGIN = 'https://edward465454.github.io';
+const DS = {
+  h: '44036afd-8685-8167-8fcd-000bf9fd3210', // Hábitos de cada día
+  t: '44036afd-8685-812e-8edc-000b67192271', // Mis pendientes
+  p: '44036afd-8685-8122-b0e9-000be943b4d9', // Mis pagos
+};
+let env_, schemas = {};
+
+async function notion(path, method = 'GET', body) {
+  const r = await fetch('https://api.notion.com/v1/' + path, {
+    method,
+    headers: { Authorization: 'Bearer ' + env_.NOTION_TOKEN, 'Notion-Version': '2025-09-03', 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.message || 'Notion ' + r.status);
+  return j;
+}
+const schema = async k => schemas[k] || (schemas[k] = (await notion('data_sources/' + DS[k])).properties);
+
+// Notion -> formato de la página
+function flat(page) {
+  const o = { url: page.id };
+  for (const [name, v] of Object.entries(page.properties)) {
+    if (v.type === 'title' || v.type === 'rich_text') o[name] = v[v.type].map(x => x.plain_text).join('');
+    else if (v.type === 'checkbox') o[name] = v.checkbox ? '__YES__' : '__NO__';
+    else if (v.type === 'select') o[name] = v.select ? v.select.name : null;
+    else if (v.type === 'number') o[name] = v.number;
+    else if (v.type === 'date') o['date:' + name + ':start'] = v.date ? v.date.start : null;
+  }
+  return o;
+}
+// formato de la página -> Notion (solo columnas que existen)
+async function props(k, p) {
+  const s = await schema(k), out = {};
+  for (const [key, v] of Object.entries(p)) {
+    const d = key.match(/^date:(.+):(start|is_datetime)$/);
+    if (d) { if (d[2] === 'start' && s[d[1]]?.type === 'date') out[d[1]] = { date: v ? { start: v } : null }; continue; }
+    const t = s[key]?.type;
+    const text = [{ text: { content: String(v ?? '').slice(0, 1900) } }];
+    if (t === 'title') out[key] = { title: text };
+    else if (t === 'rich_text') out[key] = { rich_text: text };
+    else if (t === 'checkbox') out[key] = { checkbox: v === '__YES__' };
+    else if (t === 'select') out[key] = { select: v ? { name: v } : null };
+    else if (t === 'number') out[key] = { number: v === '' || v == null ? null : Number(v) };
+  }
+  return out;
+}
+const query = async (k, filter) => (await notion(`data_sources/${DS[k]}/query`, 'POST', { filter, page_size: 100 })).results.map(flat);
+const create = (k, properties) => notion('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: DS[k] }, properties });
+
+async function state(today) {
+  const from = new Date(today + 'T12:00:00Z'); from.setUTCDate(from.getUTCDate() - 8);
+  const range = { and: [{ property: 'Fecha', date: { on_or_after: from.toISOString().slice(0, 10) } }, { property: 'Fecha', date: { on_or_before: today } }] };
+  const h = await query('h', range);
+  if (!h.some(r => (r['date:Fecha:start'] || '').startsWith(today))) { // crea la fila de hoy si falta
+    const name = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][new Date(today + 'T12:00:00Z').getUTCDay()] + ' ' + Number(today.slice(8));
+    h.push(flat(await create('h', await props('h', { 'Día': name, 'date:Fecha:start': today }))));
+  }
+  const [t, p] = await Promise.all([query('t', { property: 'Hecho', checkbox: { equals: false } }), query('p', { property: 'Pagado', checkbox: { equals: false } })]);
+  return { h, t, p };
+}
+
+export default {
+  async fetch(req, env) {
+    env_ = env;
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'content-type,x-key', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', Vary: 'Origin' };
+    const send = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    if (!env.APP_KEY || req.headers.get('x-key') !== env.APP_KEY) return send({ error: 'Clave incorrecta' }, 401);
+    try {
+      const url = new URL(req.url);
+      if (req.method === 'GET' && url.pathname === '/state') {
+        const today = url.searchParams.get('today') || '';
+        if (!/^\d{4}-\d\d-\d\d$/.test(today)) return send({ error: 'Falta la fecha' }, 400);
+        return send(await state(today));
+      }
+      const body = await req.json();
+      if (req.method === 'POST' && url.pathname === '/update') {
+        if (!/^[0-9a-f-]{32,36}$/i.test(body.page_id)) return send({ error: 'Página no válida' }, 400);
+        const page = await notion('pages/' + body.page_id);
+        const k = Object.keys(DS).find(x => DS[x] === page.parent.data_source_id); // solo estas tres tablas
+        if (!k) return send({ error: 'Página no permitida' }, 403);
+        await notion('pages/' + body.page_id, 'PATCH', { properties: await props(k, body.props) });
+        return send({ ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/create' && (body.kind === 't' || body.kind === 'p')) {
+        return send({ id: (await create(body.kind, await props(body.kind, body.props))).id });
+      }
+      return send({ error: 'No existe' }, 404);
+    } catch (e) {
+      return send({ error: e.message }, 502);
+    }
+  },
+};
