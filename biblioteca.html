@@ -35,14 +35,16 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 #reader.on{display:flex}
 /* la mesa: madera, lámpara, cuaderno y café */
 #reader.on{background:radial-gradient(ellipse at 65% 25%,#0000 20%,#000b 100%),url(img/sala/madera.jpg) center/cover}
+#reader.on{background-color:#2a221c;background-blend-mode:normal,luminosity}
 #desk{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #desk>*{position:absolute;pointer-events:auto;width:clamp(120px,17vw,290px);aspect-ratio:1}
 #desk button{padding:0;transition:transform .25s}#desk img{width:100%;height:100%;display:block}
 #lampb{right:-1%;top:-2%}#note{left:-2%;bottom:-3%}#cupb{right:0;bottom:-2%;width:clamp(90px,11vw,190px)!important;pointer-events:none!important}
 #note:hover{transform:translateY(-8px) rotate(-2deg)}
-#glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 55% 70% at 82% 8%,#ffca7a73,#e0902a26 45%,#0000 72%);mix-blend-mode:screen;animation:breathe 5s ease-in-out infinite;transition:opacity .6s}
+#glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 55% 70% at 82% 8%,#ffdcae40,#c9985a14 45%,#0000 72%);mix-blend-mode:screen;animation:breathe 5s ease-in-out infinite;transition:opacity .6s}
 #reader:not(.lamp) #glow{opacity:0}#reader:not(.lamp) #desk img{filter:brightness(.6) saturate(.8)}
-@keyframes breathe{50%{opacity:.82}}
+@keyframes breathe{50%{opacity:.92}}
+#desk img{filter:saturate(.68) brightness(.94)}#glow b,#cupb i:nth-of-type(n+2){display:none}
 #cupb i{position:absolute;left:44%;top:30%;width:9%;height:28%;border-radius:50%;background:#fff;filter:blur(9px);opacity:0;animation:steam 4.5s ease-in infinite}
 #cupb i:nth-of-type(2){left:52%;animation-delay:1.5s}#cupb i:nth-of-type(3){left:39%;animation-delay:3s}
 @keyframes steam{30%{opacity:.28}to{transform:translate(14px,-90px) scale(1.8);opacity:0}}
@@ -64,8 +66,8 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 #book.open{box-shadow:0 0 0 2px #e8dcc0,0 0 0 4px #b9a883,0 0 0 6px #e8dcc0,0 0 0 13px #5c2b1e;border-radius:4px}
 .page{background:#f7efdc;overflow:hidden}.page canvas{width:100%;height:100%;display:block}
 .page::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0000002e,#0000 9%,#0000 91%,#0000001a)}
-#reader.lamp .page::after{background:linear-gradient(90deg,#0000002e,#0000 9%,#0000 91%,#0000001a),radial-gradient(ellipse at 70% 0,#ffd28a2e,#e09a3c40);mix-blend-mode:multiply}
-#reader.lamp .page canvas{filter:sepia(.35) brightness(.94) contrast(.97)}
+#reader.lamp .page::after{background:linear-gradient(90deg,#0000002e,#0000 9%,#0000 91%,#0000001a),radial-gradient(ellipse at 70% 0,#ffe3bb14,#c8a06a1f);mix-blend-mode:multiply}
+#reader.lamp .page canvas{filter:sepia(.14) brightness(.97)}
 #zoom{position:absolute;inset:0;overflow:auto;background:#1b120bfa;display:none;z-index:5;touch-action:pan-x pan-y pinch-zoom;cursor:grab}#zoom:active{cursor:grabbing}
 #zbar{position:absolute;left:0;right:0;bottom:10px;z-index:6;display:none;gap:6px;justify-content:center;flex-wrap:wrap}#zbar .main{background:#a8362d;min-width:150px}#zoom.on~#zbar{display:flex}#reader.reading .foot{display:none}#zoom canvas{transition:width .7s cubic-bezier(.3,.7,.2,1)}#zoom.still canvas{transition:none}#zbar button{min-width:48px;height:48px;padding:0 12px;border-radius:999px;background:#120d0ae6;border:1px solid #6b5237;font-size:20px}
 #zoom.on{display:block}#zoom canvas{display:block;background:#f7efdc;margin:8px auto 76px}.page{cursor:zoom-in}
@@ -187,11 +189,12 @@ function shelfFlow(all){$('flowbox').hidden=!all.length;
   items:list.map(m=>({id:m.id,title:m.title,subtitle:m.kind==='diario'?dmy(m.date)+(m.folder?' · '+m.folder:''):m.last?`vas en la página ${m.last+1} de ${m.pages}`:`${m.pages} páginas`,image:m.cover,data:m,
    details:[{label:'Páginas',value:m.pages},{label:'Fecha',value:dmy(m.date)},{label:'Leído',value:m.readOn?dmy(m.readOn):'todavía no'}]})),
   onActivate:(i,item)=>{document.activeElement&&document.activeElement.blur();openBook(item.data,$('flow').querySelector(`[data-index="${i}"]`))}}:null)}
-/* sonido de hoja, hecho en el momento */
+/* roce de hoja, hecho en el momento: soplo suave y grave con crujidos cortos */
 let audio=null,sound=localStorage.getItem('biblioteca-sonido')!=='0';
-function rustle(){if(!sound)return;try{audio=audio||new AudioContext();const n=audio.sampleRate*.45|0,b=audio.createBuffer(1,n,audio.sampleRate),d=b.getChannelData(0);
- for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n)**2*(.6+.4*Math.sin(i/300));const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
- f.type='bandpass';f.frequency.value=2600;f.Q.value=.6;g.gain.value=.22;src.buffer=b;src.connect(f).connect(g).connect(audio.destination);src.start()}catch(e){console.error(e)}}
+function rustle(){if(!sound)return;try{audio=audio||new AudioContext();const r=audio.sampleRate,n=r*.32|0,b=audio.createBuffer(1,n,r),d=b.getChannelData(0);let soft=0,tick=0;
+ for(let i=0;i<n;i++){const t=i/n,env=Math.min(1,t*9)*(1-t)**2.2;if(Math.random()<60/r)tick=1;tick*=.985;soft+=.45*(Math.random()*2-1-soft);d[i]=soft*env*(.55+1.3*tick)}
+ const src=audio.createBufferSource(),hp=audio.createBiquadFilter(),lp=audio.createBiquadFilter(),g=audio.createGain();
+ hp.type='highpass';hp.frequency.value=700;lp.type='lowpass';lp.frequency.value=5200;g.gain.value=.07;src.buffer=b;src.connect(hp).connect(lp).connect(g).connect(audio.destination);src.start()}catch(e){console.error(e)}}
 /* abrir: la portada vuela al centro y se abre */
 async function fly(from,img,ratio){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const r=from.getBoundingClientRect(),h=Math.min(innerHeight*.8,innerWidth*.6*ratio),w=h/ratio,f=el('div');f.id='fly';f.style.backgroundImage=`url(${img})`;document.body.append(f);
