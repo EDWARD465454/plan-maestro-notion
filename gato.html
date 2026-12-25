@@ -12,7 +12,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 #seal{position:absolute;z-index:2;right:14px;top:14px;background:#a8362d;border-radius:10px;padding:8px 11px;font-size:30px}
 #say{position:absolute;z-index:2;left:0;right:0;bottom:12px;text-align:center;font-size:18px;text-shadow:0 2px 10px #000}
 .card{background:#222533;border-radius:14px;padding:14px;margin-top:10px}
-#habits{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+#habits{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;text-align:center}
 #habits div{font-size:24px;border-radius:10px;padding:8px 0;background:#2d3041;filter:grayscale(1);opacity:.45}
 #habits div.on{filter:none;opacity:1;background:#3d5a46}
 #week{display:flex;justify-content:space-between;text-align:center;font-size:12px;color:#c9c3b8}
@@ -36,7 +36,7 @@ a{color:#ffd9a0}
 </main>
 <script>
 var SRC={};['s','s_hat','x','x_hat'].forEach(function(k){SRC[k]='img/gato/'+k+'.webp'});SRC.day='img/gato/day.jpg';SRC.night='img/gato/night.jpg';
-var HABITS=[['💧 Agua','💧'],['📖 Leer','📖'],['🗣️ Inglés','🗣️'],['🇯🇵 Japonés','🇯🇵'],['🏋️ Gym','🏋️'],['🎹 Piano','🎹'],['🎨 Pintar','🎨']];
+var HABITS=[['💧 Agua','💧'],['📖 Leer','📖'],['📈 Informarme','📈'],['🗣️ Inglés','🗣️'],['🇯🇵 Japonés','🇯🇵'],['🏋️ Gym','🏋️'],['🎹 Piano','🎹'],['🎨 Pintar','🎨']];
 var NEED=3,GIFTS=[[0,'🧶','Ovillo'],[3,'🟥','Cojín'],[7,'🏮','Farol'],[14,'🎣','Pesca'],[30,'⛩️','Torii']];
 var $=function(i){return document.getElementById(i)};
 var days={},st={streak:0,best:0,wild:[],asleep:false,loaded:false};

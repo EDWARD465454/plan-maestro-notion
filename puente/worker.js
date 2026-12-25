@@ -48,6 +48,7 @@ async function props(k, p) {
     else if (t === 'checkbox') out[key] = { checkbox: v === '__YES__' };
     else if (t === 'select') out[key] = { select: v ? { name: v } : null };
     else if (t === 'url') out[key] = { url: v || null };
+    else if (t === 'relation') out[key] = { relation: [].concat(v || []).slice(0, 20).map(id => ({ id: String(id) })) };
     else if (t === 'number') out[key] = { number: v === '' || v == null ? null : Number(v) };
   }
   return out;
@@ -85,6 +86,8 @@ async function state(today) {
 // titulares de fuentes públicas (RSS); no usan Notion
 const FEEDS = [
   ['Gestión', 'https://gestion.pe/arc/outboundfeeds/rss/category/economia/?outputType=xml'],
+  ['Rumbo Minero', 'https://www.rumbominero.com/feed/'],
+  ['Energiminas', 'https://energiminas.com/feed/'],
   ['BBC Mundo', 'https://feeds.bbci.co.uk/mundo/rss.xml'],
   ['The Guardian', 'https://www.theguardian.com/business/economics/rss'],
   ['New York Times', 'https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml'],
@@ -124,8 +127,8 @@ export default {
         const from = new Date(today + 'T12:00:00Z'); from.setUTCDate(from.getUTCDate() - 400);
         return send({ h: await query('h', { and: [{ property: 'Fecha', date: { on_or_after: from.toISOString().slice(0, 10) } }, { property: 'Fecha', date: { on_or_before: today } }] }) });
       }
-      if (req.method === 'GET' && url.pathname === '/gestion') { // los últimos 60 periódicos
-        const j = await notion(`data_sources/${DS.g}/query`, 'POST', { page_size: 60, sorts: [{ property: 'Fecha', direction: 'descending' }] });
+      if (req.method === 'GET' && url.pathname === '/gestion') { // lo último leído, visto o escuchado (sin el catálogo de fuentes)
+        const j = await notion(`data_sources/${DS.g}/query`, 'POST', { page_size: 60, filter: { property: '⭐ Fuente', checkbox: { equals: false } }, sorts: [{ property: 'Fecha', direction: 'descending' }] });
         return send({ g: j.results.map(flat) });
       }
       if (req.method === 'GET' && url.pathname === '/titulares') return send({ n: await headlines() });

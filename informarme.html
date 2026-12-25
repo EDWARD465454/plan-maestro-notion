@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Informarme</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="vendor/cover-flow.css">
+<link rel="stylesheet" href="estante.css">
+<style>
+@font-face{font-family:yuji;src:url(img/informarme/yuji.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",Georgia,serif;background:#17130f;color:#f6eee0;padding:12px}
+main{max-width:760px;margin:auto}a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
+.hero{position:relative;height:300px;border-radius:18px;overflow:hidden;background:url(img/gestion/calle.jpg) center 62%/108% auto;box-shadow:0 14px 40px #0009}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 40%,#120d0aee)}
+.hero h1{position:absolute;z-index:2;left:18px;bottom:44px;font-size:52px;font-weight:600;letter-spacing:6px;text-shadow:0 3px 14px #000}
+.hero p{position:absolute;z-index:2;left:20px;bottom:16px;font-size:15px}
+.lantern{position:absolute;z-index:2;top:-4px;width:46px;height:68px;border-radius:50%/42%;background:radial-gradient(#ffd27a,#d9481f 65%,#7c1c10);box-shadow:0 0 34px 8px #ff8a3b88;display:flex;align-items:center;justify-content:center;font-size:20px;color:#2a0d05;transform-origin:50% -20px;animation:sway 4s ease-in-out infinite alternate}
+.lantern::before,.lantern::after{content:"";position:absolute;left:11px;width:24px;height:7px;background:#1d110c}.lantern::before{top:-4px}.lantern::after{bottom:-4px}
+@keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+#cat{position:absolute;z-index:2;right:4px;bottom:2px;width:150px;height:150px;background:url(img/gato/s.webp) 0 0/600% 600%;filter:drop-shadow(0 6px 8px #000a)}
+.fx{display:flex;gap:8px;margin-top:10px}.fx div{flex:1;background:#241d17;border:1px solid #4a3b2b;border-radius:12px;padding:9px;text-align:center;font-size:12px;color:#c9bba4}.fx b{display:block;font-size:19px;color:#ffd9a0;font-weight:600}
+.credit{font-size:10px;color:#8d8170;text-align:right;margin-top:3px}
+h2{display:flex;align-items:baseline;gap:10px;margin:22px 0 10px;font-size:26px;font-weight:600}h2 small{font-size:13px;color:#b9a98f;font-weight:400}
+.stamp{display:block;width:100%;padding:15px;border-radius:14px;background:#2b231b;border:2px dashed #a8362d;font-size:19px;margin-top:10px}.stamp.on{background:#a8362d;border-style:solid}
+.paper{background:#f1e8d4 linear-gradient(90deg,#0000 49.6%,#0001 50%,#fff3 50.6%,#0000 52%);color:#1d1a16;border-radius:4px;padding:12px 14px;margin-bottom:12px;box-shadow:0 8px 18px #0008,0 2px 0 #cdbf9f,0 4px 0 #e6dbc1}
+.paper h3{font-size:24px;border-bottom:3px double #1d1a16;padding-bottom:4px;text-align:center;letter-spacing:2px}
+.paper .d{display:flex;justify-content:space-between;font-size:11px;border-bottom:1px solid #1d1a1655;padding:3px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.row a,.row button{background:#1d1a16;color:#f6eee0;border-radius:8px;padding:8px 14px;font-size:14px}.row button.red{background:#a8362d}
+.learn{display:flex;gap:6px;margin-top:8px}.learn input,#nf input{flex:1;min-width:0;background:#fffaf0;color:#1d1a16;border:1px solid #b9a98f;border-radius:8px;padding:8px}
+.learn button{background:#1d1a16;color:#f6eee0;border-radius:8px;padding:0 12px}
+.done{font-size:14px;border-bottom:1px solid #3a2f23;padding:9px 2px;display:flex;gap:10px}.done i{font-style:normal;color:#e0705f}.done span{color:#b9a98f}
+.empty{color:#b9a98f;font-size:14px;padding:8px 0}
+#news{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.col{background:#211b15;border-top:3px solid #a8362d;border-radius:8px;padding:10px}.col b{font-size:13px;color:#ffd9a0}.col a{display:block;font-size:14px;line-height:1.35;border-top:1px solid #3a2f23;padding:8px 0;margin-top:2px}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}.tabs button{background:#241d17;border:1px solid #4a3b2b;border-radius:10px;padding:8px 2px;font-size:12px;color:#d8c9ae;min-height:56px}.tabs b{display:block;font:400 22px yuji,serif;color:#f6eee0}.tabs .on{background:#a8362d;border-color:#d8584c;color:#fff}
+.case{border-radius:10px;padding:14px;background:linear-gradient(#0003,#0006),url(img/sala/madera.jpg) center/900px;box-shadow:0 18px 40px #000b,inset 0 0 0 2px #0006,inset 0 2px 0 #ffd9a033}
+.bay{position:relative;background:radial-gradient(ellipse 62% 78% at 50% 0,#ffd59a59,#0000 72%),linear-gradient(#0008,#0002 30%,#0005),url(img/sala/madera.jpg) 30% 20%/1300px;box-shadow:inset 0 16px 26px #000c,inset 14px 0 18px -10px #000b,inset -14px 0 18px -10px #000b;padding-top:12px}.bay+.bay{margin-top:14px}
+.plate{display:inline-flex;align-items:center;gap:8px;margin:0 0 0 14px;padding:4px 14px;border-radius:4px;background:linear-gradient(#e8c983,#a77d35 55%,#cfa65a);color:#2a1a08;font-size:15px;font-weight:600;box-shadow:0 2px 5px #0009,inset 0 1px 0 #fff8;position:relative;z-index:1}
+.fl{width:22px;height:15px;border-radius:2px;box-shadow:0 0 0 1px #0004}.pe{background:linear-gradient(90deg,#c8102e 33.3%,#fff 0 66.6%,#c8102e 0)}.mu{width:17px;height:17px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,#0000 40%),radial-gradient(circle at 60% 62%,#3f8f4f 28%,#0000 30%),radial-gradient(circle at 25% 40%,#3f8f4f 20%,#0000 22%),#2b6fb0}
+.lane{display:flex;justify-content:space-evenly;align-items:flex-end;padding:20px 6px 0;min-height:236px;perspective:1100px}
+.plank{position:relative;height:20px;margin:0 -8px;background:linear-gradient(#fff3,#0000 18%,#0007),url(img/sala/madera.jpg) 0 -430px/1200px;border-radius:2px;box-shadow:0 12px 16px #000a}.plank::before{content:"";position:absolute;left:8px;right:8px;bottom:100%;height:16px;background:linear-gradient(#0000,#0009)}
+.it{position:relative;z-index:1;flex:0 1 190px;min-width:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.it{--w:128px;--h:184px;--d:14px}.it.revista{--w:128px;--h:179px;--d:8px}.it.video{--w:112px;--h:182px;--d:26px}.it.disco{--w:146px;--h:146px;--d:5px}
+.box{position:relative;display:block;width:var(--w);height:var(--h);transform-style:preserve-3d;transform:rotateY(26deg);transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+.f,.s,.t{position:absolute;display:block}.f{inset:0;background:#d9ccb2 center/cover;transform:translateZ(calc(var(--d)/2));border-radius:1px 3px 3px 1px;box-shadow:14px 6px 20px #000b}
+.s{top:0;height:100%;width:var(--d);left:calc(var(--d)/-2);transform:rotateY(-90deg);filter:brightness(.7);writing-mode:vertical-rl;overflow:hidden;white-space:nowrap;font:11px/1 yuji,serif;padding-top:10px;text-indent:0;display:flex;align-items:center}.diario .s,.revista .s,.disco .s{color:#0000!important}.diario .s{background:repeating-linear-gradient(90deg,#efe6d2 0 2px,#bfb294 2px 3px)!important;filter:brightness(.8)}
+.t{left:0;top:calc(var(--d)/-2);width:100%;height:var(--d);background:repeating-linear-gradient(#efe6d2 0 2px,#cfc2a4 2px 3px);transform:rotateX(90deg)}.video .t{background:#111}
+.lp{position:absolute;top:3%;left:30%;width:94%;height:94%;border-radius:50%;background:radial-gradient(#e8c983 0 3%,#a8362d 3.5% 16%,#111 16.5%),#111;background-blend-mode:normal;box-shadow:inset 0 0 0 1px #333,0 4px 10px #000a;transition:left .5s}.lp::after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(#0000 0 3px,#fff1 3px 4px),conic-gradient(#fff0 0 8%,#fff3 12%,#fff0 17% 58%,#fff3 62%,#fff0 67%)}
+.it:hover .box,.it:focus-visible .box{transform:translateY(-6px) rotateY(14deg)}.it.sel .box{transform:translateY(-10px) translateZ(40px) rotateY(0)}.it.sel .lp{left:44%}.it.sel .lp::after{animation:spin 4s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.tray{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;min-height:60px;padding:10px 14px;border-radius:12px;background:#241d17;border:1px solid #4a3b2b;color:#b9a98f;font-size:14px}.who{flex:1 1 180px}.who b{display:block;font-size:18px;color:#f6eee0;font-weight:600}.tray .go,.tray .ok2{border-radius:10px;padding:11px 16px;font-size:15px;background:#4a3b2b;color:#f6eee0}.tray .ok2{background:#a8362d}.tray .on{background:#31563a}
+#stM{margin-top:12px}#stP>.plate,#stM>.plate{margin:12px 0 6px}
+@media(max-width:520px){.tabs{grid-template-columns:repeat(3,1fr)}.case{padding:8px}.lane{min-height:182px;padding:18px 0 0}.it{--w:88px;--h:126px;--d:10px}.it.revista{--w:88px;--h:123px;--d:6px}.it.video{--w:78px;--h:127px;--d:18px}.it.disco{--w:92px;--h:92px}.tray .go,.tray .ok2{flex:1;text-align:center}.hero{height:250px}.hero h1{font-size:40px}#cat{width:110px;height:110px}}
+.word{background:url(img/gestion/papel.jpg) center/cover;border-radius:14px;color:#1d1a16}.word div{background:#f6eee0e8;border-radius:14px;padding:16px;text-align:center}.word b{display:block;font-size:40px;font-weight:600}.word p{font-size:15px;margin-top:4px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}.tools a{background:#241d17;border:1px solid #4a3b2b;border-radius:999px;padding:8px 14px;font-size:14px}
+#nf{display:flex;gap:6px;margin-top:4px}#nf button{background:#a8362d;border-radius:8px;padding:0 14px}
+#msg{font-size:13px;color:#ffb3a7;min-height:1em;margin-top:6px}
+footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14px;color:#ffd9a0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<div class="hero"><i class="lantern" style="left:22px" lang="ja">情</i><i class="lantern" style="left:88px;animation-delay:-2s" lang="ja">報</i><h1>Informarme</h1><p>情報 jōhō · <span id="date"></span></p><div id="cat" role="img" aria-label="Gato"></div></div>
+<div class="fx" id="fx"></div><div class="credit"><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></div>
+<button class="stamp" id="read">済 Hoy me informé</button><div id="msg" role="status"></div>
+<h2><span lang="ja">本棚</span><small>hondana · Mi estantería</small></h2>
+<div class="tabs" id="tabs" role="group" aria-label="Secciones"></div>
+<div class="case"><div class="bay"><div class="plate"><i class="fl pe"></i>Perú</div><div class="lane" id="laneP"></div><div class="plank"></div></div>
+<div class="bay"><div class="plate"><i class="fl mu"></i>Mundo</div><div class="lane" id="laneM"></div><div class="plank"></div></div></div>
+<div class="tray" id="tray" aria-live="polite"></div>
+<h2><span lang="ja">紙面</span><small>shimen · Mis periódicos en PDF</small></h2>
+<div id="mine"><div class="pubs" id="pubs"></div><div class="flowroom"><div id="flow" data-cf-theme="dark"></div><div class="acts"><button id="fopen">📖 Leer aquí</button><a href="https://proclus381.github.io/folio/" target="_blank" rel="noopener">✨ Leer en Folio ↗</a><button id="fdone">済 Ya lo leí</button></div></div><div id="stP"><div class="plate"><i class="fl pe"></i>Perú</div><div class="stand" id="standP"></div><div class="board"></div></div><div id="stM"><div class="plate"><i class="fl mu"></i>Mundo</div><div class="stand" id="standM"></div><div class="board"></div></div></div>
+<div class="empty" id="none" hidden>En este equipo aún no hay periódicos.</div>
+<div class="acts"><a href="biblioteca.html">↻ Traer de mi carpeta «lecturas»</a><a href="https://proclus381.github.io/folio/" target="_blank" rel="noopener" id="folio2" hidden>✨ Folio ↗</a></div>
+<div id="mmsg" class="empty" role="status"></div>
+<h2><span lang="ja">今朝</span><small>kesa · Por leer</small></h2><div id="todo"></div>
+<form id="nf"><input id="nt" value="Gestión" aria-label="Periódico" maxlength="60"><button>＋ Anotar el de hoy</button></form>
+<h2><span lang="ja">速報</span><small>sokuhō · Titulares</small></h2><div id="news"><div class="empty">Cargando…</div></div>
+<h2><span lang="ja">言葉</span><small>kotoba · Palabra del día</small></h2><div class="word"><div id="word"></div></div>
+<h2><span lang="ja">道具</span><small>dōgu · Datos oficiales</small></h2><div class="tools" id="tools"></div>
+<h2><span lang="ja">蔵</span><small>kura · Leídos</small></h2><div id="past"></div>
+<footer><a href="./">⛩ Mi Hoy</a><a href="biblioteca.html">📚 Biblioteca (leer PDF)</a><a href="https://app.notion.com/p/44136afd86858137ab5edacead67a28b" target="_blank" rel="noopener">Informarme en Notion ↗</a></footer>
+</main><script src="vendor/cover-flow.js"></script>
+<script type="module">
+import {cfg,iso,dmy,el,all,pub,stamp,volume,listAll,markRead} from './estante.js';
+import {TABS,SOURCES,WORLD,cover} from './fuentes.js';
+const $=i=>document.getElementById(i);
+let list=[],only=null,front=null,no=0;
+const openIt=m=>{location.href='biblioteca.html?abrir='+encodeURIComponent(m.id)};
+const label=()=>{const on=front&&front.readOn===iso(new Date());$('fdone').classList.toggle('ok',!!on);$('fdone').textContent=on?'済 Leído hoy':'済 Ya lo leí'};
+async function paint(){const n=++no;list=(await all()).filter(m=>m.kind==='diario').sort((a,b)=>b.date.localeCompare(a.date));
+ const names=[...new Set(list.map(m=>pub(m).name))];if(!names.includes(only))only=null;
+ const show=only?list.filter(m=>pub(m).name===only):list,covers=await Promise.all(show.map(stamp));if(n!==no)return;
+ $('mine').hidden=!list.length;$('none').hidden=!!list.length;$('folio2').hidden=!!list.length;
+ $('pubs').replaceChildren(...[null,...names].map(name=>{const p=name&&pub(list.find(m=>pub(m).name===name)),b=el('button',name===only?'on':''),i=el('i','',p?p.mark:'全');i.style.background=p?p.bg:'#6b5237';i.style.color=p?p.fg:'#fff';b.append(i,name||'Todos');b.onclick=()=>{only=name;paint()};return b}));
+ front=show[0]||null;label();
+ coverFlow($('flow'),show.length?{key:(only||'')+show[0].id+show.length,aspectRatio:2/3,noun:'Portada',ariaLabel:'Mis periódicos',
+  items:show.map((m,i)=>({id:m.id,title:pub(m).name,subtitle:dmy(m.date)+(m.done?' · 済 leído':''),image:covers[i],data:m,details:[{label:'Archivo',value:m.title},{label:'Páginas',value:m.pages}]})),
+  onChange:(i,item)=>{front=item.data;label()},onActivate:(i,item)=>openIt(item.data)}:null);
+ for(const w of 'PM'){const l=show.filter(m=>pub(m).w===w);$('st'+w).hidden=!l.length;$('stand'+w).replaceChildren(...l.map(m=>volume(m,openIt)))}}
+$('fopen').onclick=()=>front&&openIt(front);
+$('fdone').onclick=async()=>{if(!front)return;$('mmsg').textContent='Anotando…';try{await markRead(front);$('mmsg').textContent=cfg?'Anotado en Notion ✓':'Anotado en este equipo ✓';load()}catch(e){$('mmsg').textContent='Quedó marcado aquí, pero no llegó a Notion: '+e.message}paint()};
+(async()=>{await paint();try{const k=await listAll((i,t)=>$('mmsg').textContent=`Anotando en Notion ${i} de ${t}…`);if(k){$('mmsg').textContent='';load();paint()}}catch(e){$('mmsg').textContent='Notion no respondió: '+e.message}})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)paint()});
+/* la estantería de fuentes: Perú arriba, el mundo abajo */
+let tab=0,sel=null;
+const face=s=>{const b=el('button','it '+TABS[s.tab][3]),x=el('span','box'),f=el('span','f'),d=el('span','s',s.name);d.style.background=s.bg;d.style.color=s.fg;if(TABS[s.tab][3]==='disco')x.append(el('span','lp'));x.append(d,f,el('span','t'));b.append(x);b.setAttribute('aria-label',s.name);cover(s).then(u=>f.style.backgroundImage=`url(${u})`);
+ b.onclick=()=>{if(sel===s)window.open(s.url,'_blank','noopener');else{sel=s;pickOne()}};b._s=s;return b};
+function pickOne(){for(const b of document.querySelectorAll('.lane .it')){b.classList.toggle('sel',b._s===sel);b.setAttribute('aria-pressed',b._s===sel)}
+ const t=$('tray');if(!sel){t.replaceChildren(el('span','','Toca una portada.'));return}
+ const s=sel,n=el('div','who'),a=el('a','go','Abrir ↗'),k=el('button','ok2','済 '+TABS[s.tab][5]);n.append(el('b','',s.name),el('span','',WORLD[s.w]+' · '+s.sector));a.href=s.url;a.target='_blank';a.rel='noopener';
+ if(noted(s)){k.classList.add('on');k.disabled=true;k.textContent='済 Anotado hoy'}
+ k.onclick=async()=>{k.disabled=true;k.textContent='Anotando…';try{await note(s);if(sel===s)pickOne()}catch(e){if(sel===s){pickOne();fail(e)}}};t.replaceChildren(n,a,k)}
+const same=(r,s)=>r['Periódico']===s.name&&String(r['date:Fecha:start']).slice(0,10)===TODAY;
+const noted=s=>papers.some(r=>same(r,s)&&r['Leído']==='__YES__');
+/* una fila en Fuentes y la casilla de hoy */
+async function note(s){const old=papers.find(r=>same(r,s)),day=habit&&{'Día':[habit.url]};
+ if(old){if(cfg)await api('/update',{page_id:old.url,props:{'Leído':'__YES__',...day}});old['Leído']='__YES__'}
+ else{const p={'Periódico':s.name,'date:Fecha:start':TODAY,'Leído':'__YES__',Tipo:s.tipo,Sector:s.sector,'Ámbito':WORLD[s.w],Enlace:s.url},id=cfg?(await api('/create',{kind:'g',props:{...p,...day}})).id:'g'+Date.now();papers.unshift({url:id,...p})}
+ if(!cfg)save();window.paint();setRead(true)}
+function shelves(){$('tabs').replaceChildren(...TABS.map((t,i)=>{const b=el('button',i===tab?'on':''),k=el('b','',t[0]);k.lang='ja';b.append(k,el('span','',t[2]));b.title=t[1];b.setAttribute('aria-pressed',i===tab);b.onclick=()=>{tab=i;sel=null;shelves()};return b}));
+ for(const w of 'PM')$('lane'+w).replaceChildren(...SOURCES.filter(s=>s.tab===tab&&s.w===w).map(face));pickOne()}
+shelves();window.onPapers=pickOne;
+</script><script>
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function link(t,u,c){var a=el('a',c,t);a.href=u;a.target='_blank';a.rel='noopener';return a}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+var cfg=read('plan-maestro-puente'),TODAY=iso(new Date()),papers=[],habit=null,loaded=false;
+var local=read('plan-maestro-g')||{g:[],h:{}};
+function save(){localStorage.setItem('plan-maestro-g',JSON.stringify(local))}
+function api(path,body){return fetch(cfg.url+path,{method:body?'POST':'GET',headers:{'content-type':'application/json','x-key':cfg.key},body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error);e.status=r.status;throw e}return j})})}
+var OLD='Falta actualizar el puente para ver tus periódicos.';
+function fail(e){$('msg').textContent=e.status===404?OLD:'No se guardó o no hay conexión: '+e.message}
+/* periódicos */
+function card(r){var c=el('article','paper'),d=String(r['date:Fecha:start']||'').slice(0,10);c.append(el('h3','',r['Periódico']||'Periódico'));
+ var m=el('div','d');m.append(el('span','',d?new Date(d+'T12:00').toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'}):'sin fecha'),el('span','',r.PDF?'PDF guardado':'sin PDF'));c.append(m);
+ var row=el('div','row');if(r.PDF)row.append(link('📄 Abrir PDF',r.PDF));if(/^https?:/.test(r.Enlace||''))row.append(link('🔗 Enlace',r.Enlace));
+ if(cfg&&!r.PDF)row.append(link('⬆ Subir PDF','https://app.notion.com/p/'+r.url.replace(/-/g,'')));
+ var ok=el('button','red','済 Leído');ok.onclick=function(){ok.disabled=true;var p={'Leído':'__YES__'};if(cfg&&habit)p['Día']=[habit.url];put(r,p,function(){setRead(true)})};row.append(ok);c.append(row);
+ var f=el('form','learn'),i=el('input');i.placeholder='Lo que aprendí…';i.maxLength=600;i.value=r['Lo que aprendí']||'';i.dataset.id=r.url;f.append(i,el('button','','Guardar'));f.onsubmit=function(e){e.preventDefault();i.blur();put(r,{'Lo que aprendí':i.value.trim()})};c.append(f);return c}
+function put(r,p,then){var was=Object.assign({},r);Object.assign(r,p);paint();if(!cfg){save();if(then)then();return}
+ api('/update',{page_id:r.url,props:p}).then(function(){$('msg').textContent='';if(then)then()},function(e){Object.assign(r,was);paint();fail(e)})}
+function paint(){if(window.onPapers)onPapers();if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.learn'))return;
+ var todo=papers.filter(function(r){return r['Leído']!=='__YES__'}),past=papers.filter(function(r){return r['Leído']==='__YES__'}).slice(0,12);
+ $('todo').replaceChildren.apply($('todo'),todo.length?todo.map(card):[el('div','empty',loaded?'Nada pendiente. 🌸':'Cargando…')]);
+ $('past').replaceChildren.apply($('past'),past.length?past.map(function(r){var d=el('div','done');d.append(el('i','','済'),el('b','',(r['Periódico']||'')+' '+String(r['date:Fecha:start']||'').slice(5,10).split('-').reverse().join('/')),el('span','',[r['Ámbito'],r.Sector,r['Lo que aprendí']].filter(Boolean).join(' · ')));return d}):[el('div','empty','Aún ninguno.')])}
+$('nf').onsubmit=function(e){e.preventDefault();var n=$('nt').value.trim();if(!n)return;
+ if(papers.some(function(r){return r['Periódico']===n&&String(r['date:Fecha:start']).slice(0,10)===TODAY})){$('msg').textContent=n+' de hoy ya está.';return}
+ var p={'Periódico':n,'date:Fecha:start':TODAY,'Leído':'__NO__',Tipo:'Diario'};
+ if(!cfg){papers.unshift(Object.assign({url:'g'+Date.now()},p));save();paint();return}
+ var b=$('nf').querySelector('button');b.disabled=true;api('/create',{kind:'g',props:p}).then(function(){b.disabled=false;load()},function(e){b.disabled=false;fail(e)})};
+/* hábito: la misma casilla que Mi Hoy */
+function isRead(){return cfg?!!habit&&habit['📈 Informarme']==='__YES__':!!local.h[TODAY]}
+function paintRead(){$('read').classList.toggle('on',isRead());$('read').textContent=isRead()?'済 Hoy ya me informé':'済 Hoy me informé';$('read').disabled=!!cfg&&!habit}
+function setRead(on){if(!cfg){local.h[TODAY]=on;save();
+  var db=read('plan-maestro-v1');if(db){db.h.forEach(function(r){if(r['date:Fecha:start']===TODAY){r['📈 Informarme']=on?'__YES__':'__NO__'}});localStorage.setItem('plan-maestro-v1',JSON.stringify(db))}paintRead();return}
+ if(!habit)return;var v=on?'__YES__':'__NO__',p={'📈 Informarme':v};var was=Object.assign({},habit);Object.assign(habit,p);paintRead();
+ api('/update',{page_id:habit.url,props:p}).catch(function(e){habit=was;paintRead();fail(e)})}
+$('read').onclick=function(){setRead(!isRead())};
+function load(){
+ if(!cfg){var v=read('plan-maestro-v1'),r=v&&v.h.filter(function(x){return x['date:Fecha:start']===TODAY})[0];if(r)local.h[TODAY]=r['📈 Informarme']==='__YES__';papers=local.g;loaded=true;paint();paintRead();return}
+ api('/state?today='+TODAY).then(function(d){var a=d.h.filter(function(x){return String(x['date:Fecha:start']).slice(0,10)===TODAY});habit=a.filter(function(x){return x['Día']})[0]||a[0];paintRead()},fail);
+ api('/gestion').then(function(d){papers=d.g.filter(function(r){return r['⭐ Fuente']!=='__YES__'});loaded=true;paint()},function(e){loaded=true;paint();fail(e)})}
+/* titulares */
+function news(){var box=$('news');function none(t){box.replaceChildren(el('div','empty',t))}
+ if(!cfg)return none('Conecta Notion en Mi Hoy para ver titulares.');
+ api('/titulares').then(function(d){var cols=d.n.filter(function(s){return s.items.length}).map(function(s){var c=el('div','col');c.append(el('b','',s.fuente));s.items.forEach(function(i){c.append(link(i.t,i.u))});return c});
+  if(!cols.length)return none('Las fuentes no respondieron. Usa la estantería.');box.replaceChildren.apply(box,cols)},function(e){none(e.status===404?'Los titulares llegan al actualizar el puente.':'Sin titulares por ahora.')})}
+/* tipo de cambio */
+function fx(){fetch('https://open.er-api.com/v6/latest/USD').then(function(r){return r.json()}).then(function(d){var s=d.rates.PEN;
+ $('fx').replaceChildren.apply($('fx'),[['Dólar',s],['Euro',s/d.rates.EUR],['100 yenes 円',s/d.rates.JPY*100]].map(function(x){var e=el('div','',x[0]);e.prepend(el('b','','S/ '+x[1].toFixed(3)));return e}))}).catch(function(){$('fx').replaceChildren(el('div','','Tipo de cambio no disponible'))})}
+[['BCRP · tasas e inflación','https://www.bcrp.gob.pe/'],['INEI · cifras','https://www.gob.pe/inei'],['MEF · Transparencia Económica','https://www.mef.gob.pe/es/transparencia-economica'],['Invierte.pe','https://www.mef.gob.pe/es/inversion-publica'],['SBS','https://www.sbs.gob.pe/'],['SMV','https://www.smv.gob.pe/'],['SEACE','https://www.gob.pe/oece'],['Banco Mundial · Perú','https://data.worldbank.org/country/peru'],['FMI · Perú','https://www.imf.org/en/Countries/PER']].forEach(function(t){$('tools').append(link(t[0],t[1]))});
+var WORDS=[['経済','keizai','economía','economy'],['金利','kinri','tasa de interés','interest rate'],['物価','bukka','precios','prices'],['予算','yosan','presupuesto','budget'],['投資','tōshi','inversión','investment'],['株','kabu','acción','share'],['市場','shijō','mercado','market'],['輸出','yushutsu','exportación','export'],['輸入','yunyū','importación','import'],['税金','zeikin','impuesto','tax'],['銀行','ginkō','banco','bank'],['為替','kawase','tipo de cambio','exchange rate'],['利益','rieki','ganancia','profit'],['赤字','akaji','déficit','deficit'],['黒字','kuroji','superávit','surplus'],['景気','keiki','coyuntura','business cycle'],['鉱業','kōgyō','minería','mining'],['貿易','bōeki','comercio exterior','trade'],['借金','shakkin','deuda','debt'],['貯金','chokin','ahorro','savings'],['雇用','koyō','empleo','employment'],['成長','seichō','crecimiento','growth']];
+var wd=WORDS[Math.floor(Date.now()/864e5-5/24)%WORDS.length],wb=el('b','',wd[0]);wb.lang='ja';$('word').append(wb,el('p','',wd[1]+' · '+wd[2]+' · '+wd[3]));
+$('date').textContent=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
+/* el gato respira */
+var fr=0;if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(function(){fr=(fr+1)%18;$("cat").style.backgroundPosition=(fr%6)*20+"% "+Math.floor(fr/6)*20+"%"},150);
+load();news();fx();
+document.addEventListener('visibilitychange',function(){if(!document.hidden){if(iso(new Date())!==TODAY)location.reload();else load()}});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>

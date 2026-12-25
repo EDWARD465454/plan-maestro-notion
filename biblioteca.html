@@ -87,7 +87,7 @@ footer{display:flex;justify-content:space-between;margin:22px 0 6px;font-size:14
 <div id="flowbox" hidden><h2><span lang="ja">表紙</span><small>hyōshi · Portadas</small></h2><div class="flowroom"><div id="flow" data-cf-theme="dark"></div><div class="acts"><button id="fopen">📖 Leer aquí</button><a href="https://proclus381.github.io/folio/" target="_blank" rel="noopener">✨ Leer en Folio ↗</a><button id="fdone">済 Ya lo leí</button></div></div></div>
 <h2><span lang="ja">新聞</span><small>shinbun · Periódicos</small><button id="as" class="chip"></button></h2><div class="shelf" id="papers"></div><div class="plank"></div>
 <h2><span lang="ja">本棚</span><small>hondana · Libros</small></h2><div class="shelf" id="books"></div><div class="plank"></div>
-<footer><a href="./">⛩ Mi Hoy</a><a href="gestion.html">📰 Sala de Gestión</a></footer>
+<footer><a href="./">⛩ Mi Hoy</a><a href="informarme.html">📈 Informarme</a></footer>
 </main>
 <section id="reader" aria-label="Lector">
 <div class="bar"><button id="back">‹ Estante</button><span id="rt"></span><button id="kind"></button><button id="full" hidden>⛶ Pantalla completa</button><button id="del" aria-label="Quitar de la biblioteca">🗑</button></div>
@@ -278,7 +278,7 @@ $('paper').onsubmit=async e=>{e.preventDefault();const m=cur;m.note=$('ntext').v
 $('done').onclick=async()=>{const m=cur;try{const p=markRead(m);doneLabel();await p}catch(e){alert('Quedó marcado aquí, pero no llegó a Notion: '+e.message)}};
 addEventListener('keydown',e=>{if(!flip)return;if(e.target.tagName==='TEXTAREA'){if(e.key==='Escape')$('paper').hidden=true;return}if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);if(e.key==='Escape')zoomed()?closeZoom():close();if(zoomed()&&(e.key==='+'||e.key==='='))scale(1.35);if(zoomed()&&e.key==='-')scale(1/1.35);if(zoomed()&&(e.key===' '||e.key==='ArrowDown'||e.key==='PageDown')){e.preventDefault();step(1)}if(zoomed()&&(e.key==='ArrowUp'||e.key==='PageUp')){e.preventDefault();step(-1)}});
 let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(()=>{if(flip){token++;jobs.clear();flip=null;build()}},300)});
-/* llegada desde la Sala de Gestión: ese periódico queda delante */
+/* llegada desde Informarme: ese periódico queda delante */
 (async()=>{const id=new URLSearchParams(location.search).get('abrir');if(id){const m=await db('meta','readonly',s=>s.get(id));if(m){m.opened=Date.now();await save(m);await paint();$('flowbox').scrollIntoView();say('Toca "Leer aquí" para abrirlo.')}}else await paint();push()})();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 </script></body></html>

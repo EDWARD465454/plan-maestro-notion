@@ -1,4 +1,4 @@
-/* Lo que comparten la Biblioteca y la Sala de Gestión: los PDF guardados en este equipo, Notion y la estantería 3D */
+/* Lo que comparten la Biblioteca e Informarme: los PDF guardados en este equipo, Notion y la estantería 3D */
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 export const cfg=read('plan-maestro-puente');
 export const FOLIO='https://proclus381.github.io/folio/';
@@ -17,10 +17,10 @@ export function dateIn(name){let m=name.match(/(20\d\d)[-_. ]?(\d\d)[-_. ]?(\d\d
  if(!d){m=name.match(/(?<!\d)(\d\d)[-_. ](\d\d)[-_. ](20\d\d|\d\d)(?!\d)/);d=m&&`${m[3].length===2?'20'+m[3]:m[3]}-${m[2]}-${m[1]}`}
  return d&&!isNaN(new Date(d))?d:null}
 /* cada diario con su sello (iniciales propias, no el logo) */
-const PUBS=[[/gesti[oó]n/i,'Gestión','G','#a8362d','#fff'],[/wall ?street|wsj/i,'Wall Street Journal','WSJ','#1f2f4f','#fff'],[/new ?york ?times|nytimes|nyt/i,'New York Times','NYT','#151515','#fff'],[/guardian/i,'The Guardian','TG','#14357a','#ffe500'],
- [/financial ?times|(?<![a-z])ft(?![a-z])/i,'Financial Times','FT','#f6d9c4','#33150a'],[/economist/i,'The Economist','E','#d3200f','#fff'],[/peruano/i,'El Peruano','EP','#7a5c2e','#fff'],[/semana ?econ/i,'Semana Económica','SE','#1f5a41','#fff'],[/nikkei|日経/i,'Nikkei','日','#efe6cf','#1d1a16']];
-export function pub(m){const s=m.title+' '+(m.folder||''),p=PUBS.find(p=>p[0].test(s));if(p)return{name:p[1],mark:p[2],bg:p[3],fg:p[4]};
- return m.kind==='libro'?{name:'Libros',mark:'本',bg:'#5c3a22',fg:'#f3e3bd'}:{name:'Otros diarios',mark:'新',bg:'#4a4038',fg:'#fff'}}
+const PUBS=[[/gesti[oó]n/i,'Gestión','G','#a8362d','#fff','P'],[/el[- _]?comercio/i,'El Comercio','EC','#c9a227','#1d1a16','P'],[/rumbo ?minero/i,'Rumbo Minero','RM','#7a4a1c','#fff','P'],[/wall ?street|wsj/i,'Wall Street Journal','WSJ','#1f2f4f','#fff'],[/new ?york ?times|nytimes|nyt/i,'New York Times','NYT','#151515','#fff'],[/guardian/i,'The Guardian','TG','#14357a','#ffe500'],
+ [/financial ?times|(?<![a-z])ft(?![a-z])/i,'Financial Times','FT','#f6d9c4','#33150a'],[/economist/i,'The Economist','E','#d3200f','#fff'],[/peruano/i,'El Peruano','EP','#7a5c2e','#fff','P'],[/semana ?econ/i,'Semana Económica','SE','#1f5a41','#fff','P'],[/nikkei|日経/i,'Nikkei','日','#efe6cf','#1d1a16']];
+export function pub(m){const s=m.title+' '+(m.folder||''),p=PUBS.find(p=>p[0].test(s));if(p)return{name:p[1],mark:p[2],bg:p[3],fg:p[4],w:p[5]||'M'};
+ return m.kind==='libro'?{name:'Libros',mark:'本',bg:'#5c3a22',fg:'#f3e3bd'}:{name:'Otros diarios',mark:'新',bg:'#4a4038',fg:'#fff',w:/per[uú]|lima/i.test(s)?'P':'M'}}
 const stamped=new Map();
 /* la portada con su sello, para el carrusel */
 export async function stamp(m){const k=m.id+m.cover.length+pub(m).mark;if(stamped.has(k))return stamped.get(k);
@@ -39,7 +39,7 @@ export function toNotion(m){if(!cfg||m.kind!=='diario')return Promise.resolve();
   if(real&&real!==m.date){m.date=real;await save(m);if(m.notion)await api('/update',{page_id:m.notion,props:{'date:Fecha:start':real}})}
   if(m.notion)return;rows=rows||(await api('/gestion')).g;
   const same=rows.find(r=>r['Periódico']===m.title&&String(r['date:Fecha:start']).slice(0,10)===m.date);
-  m.notion=same?same.url:(await api('/create',{kind:'g',props:{'Periódico':m.title,'date:Fecha:start':m.date,'Leído':m.done?'__YES__':'__NO__'}})).id;
+  m.notion=same?same.url:(await api('/create',{kind:'g',props:{'Periódico':m.title,'date:Fecha:start':m.date,'Leído':m.done?'__YES__':'__NO__',Tipo:'Diario',Sector:pub(m).mark==='RM'?'Minería':'Economía','Ámbito':pub(m).w==='P'?'🇵🇪 Perú':'🌎 Mundo'}})).id;
   if(!same)rows.push({'Periódico':m.title,'date:Fecha:start':m.date,url:m.notion});await save(m)};
  return navigator.locks?navigator.locks.request('biblioteca-notion',job):job()}
 /* anota en Notion los periódicos que faltan (los 60 más recientes, que son los que se pueden comparar sin duplicar) */
@@ -48,11 +48,12 @@ export async function listAll(progress){if(!cfg||listing)return 0;listing=true;l
  try{const list=(await all()).filter(m=>m.kind==='diario').sort((a,b)=>(dateIn(b.title)||b.date).localeCompare(dateIn(a.title)||a.date)).slice(0,60);
   const todo=list.filter(m=>!m.notion||(dateIn(m.title)&&dateIn(m.title)!==m.date));rows=null;
   for(const m of todo){progress&&progress(++n,todo.length);await toNotion(m)}return n}finally{listing=false}}
-async function habit(column){const today=iso(new Date());
- if(!cfg){const v=read('plan-maestro-v1');if(v){v.h.forEach(r=>{if(r['date:Fecha:start']===today){r[column]='__YES__';r['📖 Leer']='__YES__'}});localStorage.setItem('plan-maestro-v1',JSON.stringify(v))}return}
+async function habit(want){const today=iso(new Date());
+ if(!cfg){const v=read('plan-maestro-v1');if(v){v.h.forEach(r=>{if(r['date:Fecha:start']===today)Object.assign(r,want)});localStorage.setItem('plan-maestro-v1',JSON.stringify(v))}return}
  const {h}=await api('/state?today='+today),a=h.filter(r=>String(r['date:Fecha:start']).slice(0,10)===today),row=a.find(r=>r['Día'])||a[0];
- if(row)await api('/update',{page_id:row.url,props:{[column]:'__YES__','📖 Leer':'__YES__'}})}
-/* "ya lo leí": aquí, en Periódicos y en el hábito de hoy */
+ if(row)await api('/update',{page_id:row.url,props:want});return row&&row.url}
+/* "ya lo leí": aquí, en Fuentes y en el hábito de hoy (libro = Leer, periódico = Informarme) */
 export async function markRead(m){m.readOn=iso(new Date());m.done=true;await save(m);
- await toNotion(m);if(cfg&&m.notion)await api('/update',{page_id:m.notion,props:{'Leído':'__YES__'}});
- if(m.kind!=='diario')await habit('📕 Libro');else if(/gesti[oó]n/i.test(m.title))await habit('📰 Gestión')}
+ await toNotion(m);if(m.kind!=='diario'){await habit({'📕 Libro':'__YES__','📖 Leer':'__YES__'});return}
+ if(cfg&&m.notion)await api('/update',{page_id:m.notion,props:{'Leído':'__YES__'}});const day=await habit({'📈 Informarme':'__YES__'});
+ if(cfg&&m.notion&&day)await api('/update',{page_id:m.notion,props:{'Día':[day]}})}
