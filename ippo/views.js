@@ -98,7 +98,8 @@ const gymRoom=()=>{if(!GYMLINKS[tab])tab='apps';return top('運動','Ejercicio',
 
 const PROMPT={ingles:"Act as my friendly English conversation partner. Talk with me about my day, one short question at a time. After each of my answers, correct my mistakes briefly and give me a more natural way to say it.",
 japones:"Sé mi compañero de conversación en japonés para principiante. Hazme una pregunta corta a la vez, con kana, romaji y traducción al español. Corrige mis errores en pocas palabras."};
-const chat=id=>`<section class="chat">${ext(store.get('gpt-'+id,'')||'https://chatgpt.com/',store.get('gpt-'+id,'')?'💬 Abrir mi profesor en ChatGPT':'💬 Conversar en ChatGPT','go')}<input class="tom gpt" data-gpt="${id}" placeholder="Pega aquí el enlace de tu proyecto de ChatGPT" value="${esc(store.get('gpt-'+id,''))}"><button class="go ghost" data-copy="${id}">📋 Copiar cómo pedirle que converse</button><p class="mut" id="promptbox">Cópialo en las instrucciones de tu proyecto y usa el botón de voz.</p></section>`;
+const GPT={ingles:'https://chatgpt.com/g/g-p-6a6f91ebb63c819198e653f2c614225a-profesor-de-ingles/project',japones:'https://chatgpt.com/g/g-p-6b2ecedd291c8191be21ba4b24bc2a46-profesor-de-japones/project'};
+const chat=id=>`<section class="chat"><div class="sensei"><i>先生</i><div><b>Tu profesor de ${id==='ingles'?'inglés':'japonés'}</b><small>Tu proyecto de ChatGPT</small></div></div>${ext(store.get('gpt-'+id,'')||GPT[id],'💬 Conversar ahora','go')}<details class="other"><summary>Cambiar enlace</summary><input class="tom gpt" data-gpt="${id}" placeholder="Enlace de otro proyecto" value="${esc(store.get('gpt-'+id,''))}"></details><button class="go ghost" data-copy="${id}">📋 Copiar cómo pedirle que converse</button><p class="mut" id="promptbox">Cópialo en las instrucciones de tu proyecto y usa el botón de voz.</p></section>`;
 const ingRoom=()=>top('英語','Inglés',notion('44036afd868581429af2c462af522794'))+`<div class="col wide">${doneBtn('ingles')}</div><div class="col">${chat('ingles')}${list('Apps',[['🗣️','ELSA Speak','Corrige tu pronunciación','us.nobarriers.elsa','1083804886'],['🦉','Duolingo','Un poco cada día','com.duolingo','570060128']],app)}
  ${list('Herramientas',[['🔎','YouGlish','Cómo se pronuncia cualquier frase','https://youglish.com/'],['✍️','DailyDictation','Escucha y escribe lo que oyes','https://dailydictation.com/'],['🎵','LyricsTraining','Completa canciones','https://lyricstraining.com/']])}</div>
  <div class="col">${list('Videos',[['▶️','English with Lucy','Hablar con naturalidad',YT+'@EnglishwithLucy'],['▶️',"Rachel's English",'Pronunciación americana',YT+'@rachelsenglish'],['▶️','BBC Learning English','Escuchar inglés real',YT+'user/bbclearningenglish']])}</div>`;
@@ -121,24 +122,29 @@ function infoRoom(){const g=INFO.find(x=>x[0]===tab)||INFO[0];tab=g[0];const l=l
 const d0=new Date(),HAT=d0.getMonth()===11||(d0.getMonth()===0&&d0.getDate()<=6)?'_hat':'';
 const SAY={gym:['¡Una más! 💪','Yo cargo, tú cuentas','Fuerza, con calma'],ingles:['Hello! 👋','Repeat after me','Let\'s talk!'],japones:['こんにちは','一歩一歩','がんばって!'],gestion:['¿Qué pasó hoy?','Hmm… interesante 📈','Cinco minutos bastan'],libro:['Una página más','Shh… estoy leyendo','本が好き'],agua:['Glu, glu 💧','¡Salud!','Otro vaso'],musica:['♪ Do, re, mi','Toca conmigo','♫'],pintar:['¿Te gusta?','Un poco de azul…','Sin apuro'],mente:['Inhala… 🌸','Exhala…','Aquí y ahora'],cierre:['Zzz…','Buen trabajo hoy 🌙','Mañana seguimos']};
 let cheerUntil=0,bubble='',bubbleUntil=0;const SHEETS={};
-function sheet(kind){let i=SHEETS[kind];if(!i){i=SHEETS[kind]=new Image;i.onload=()=>paintCat(true);i.onerror=()=>{i.onerror=null;i.src=`img/room/${kind}_hat.webp`};i.src=`img/room/${kind}${HAT}.webp`}return i}
+function sheet(name){let i=SHEETS[name];if(!i){i=SHEETS[name]=new Image;i.onload=()=>paintCat(true);i.onerror=()=>{i.onerror=null;i.src=`img/room/${name}_hat.webp`};i.src=`img/room/${name}${HAT}.webp`}return i}
+const CLIPS={gym:['¿Entrenamos? Yo te acompaño','¡En la cinta! 🏃','¡Saltos! 1, 2, 3'],ingles:['¿Practicamos un rato?','🎤 Sing it with me','Hoy, un capítulo en inglés'],japones:['Hoy toca escribir 日','お茶の時間 · hora del té','折り紙: una grulla'],gestion:['Leamos las noticias','Miremos cómo van los números 📊','Escuchando un podcast 📻'],libro:['¿Qué estamos leyendo?','Leyendo echadito','Una página más… zzz'],agua:['','El pez también toma agua 🐟','¡Chapuzón!'],musica:['¿Tocamos algo?','Rasgueando 🎸','¡Pon pon! 🥁'],pintar:['¿Pintamos?','Con las patitas 🐾','Mi obra maestra ✨'],mente:['Respira conmigo','Estiramos la espalda','Entrenando la cabeza 🧩'],cierre:['Ya es hora de descansar 🌙','Anoto lo bueno de hoy 📔','Mira la luna 🌕']};
+let clip=0,clipAt=Date.now(),clipKind='';
+const nextClip=()=>{clip=(clip+1)%3;clipAt=Date.now()};
 /* qué hace y qué dice según cómo va la meta */
-function mood(kind){const h=window.ippoHabits?.get()||{},cheer=Date.now()<cheerUntil,C=[8,9,10,11];
- if(kind==='cierre')return{f:cheer?[0]:[0,1,2,3,4,5],ms:520,st:'',say:'Ya es hora de descansar 🌙'};
- if(kind==='agua'){const n=store.get('water-'+today,0);
-  if(cheer)return{f:[0,1,2,3,4,5,6,7],ms:170,st:'feliz',say:''};
-  return n<2?{f:[12,13],ms:650,st:'sed',say:'Tengo sed… ¿un vaso?'}:n<8?{f:[0,1,2,3,4,5,6,7],ms:300,st:'',say:`Van ${n} de 8, sigamos`}:{f:C,ms:220,st:'feliz',say:'¡Los 8! Estoy feliz 🎉'}}
- const done=kind==='gestion'?h.gestion:h[kind];
- const say={gym:'¿Entrenamos? Yo te acompaño',ingles:'¿Practicamos un rato?',japones:'Hoy toca escribir 日',gestion:'Leamos las noticias',libro:'¿Qué estamos leyendo?',musica:'¿Tocamos algo?',pintar:'¿Pintamos?',mente:'Respira conmigo'}[kind];
- return{f:cheer?C:[0,1,2,3,4,5,6,7],ms:cheer?150:kind==='gym'?190:kind==='mente'?380:260,st:done?'feliz':'',say:done?'¡Hecho hoy! Estoy orgulloso':say}}
+function mood(kind){const h=window.ippoHabits?.get()||{},now=Date.now(),cheer=now<cheerUntil,C=[8,9,10,11],A=kind==='cierre'?[0,1,2,3,4,5]:[0,1,2,3,4,5,6,7];
+ const water=kind==='agua'?store.get('water-'+today,0):0;
+ if(cheer&&kind!=='cierre')return{s:kind,f:kind==='agua'?A:C,ms:kind==='agua'?150:140,st:'feliz',say:''};
+ if(kind==='agua'&&water<2)return{s:kind,f:[12,13],ms:650,st:'sed',say:'Tengo sed… ¿un vaso?'};
+ if(now-clipAt>8000)nextClip();
+ const b=clip?`${kind}-${'bc'[clip-1]}`:kind,ready=clip&&sheet(b).complete&&sheet(b).naturalWidth,done=kind!=='cierre'&&kind!=='agua'&&h[kind];
+ const say=kind==='agua'?(water>=8?'¡Los 8! Estoy feliz 🎉':clip&&ready?CLIPS.agua[clip]:`Van ${water} de 8, sigamos`):done?'¡Hecho hoy! Estoy orgulloso':CLIPS[kind][ready?clip:0];
+ return{s:ready?b:kind,f:ready||kind==='cierre'?A:kind==='agua'&&water>=8?C:A,ms:{gym:170,mente:320,cierre:480,libro:420,agua:240}[kind]||240,st:done?'feliz':'',say}}
 const catHTML=kind=>`<div class="col wide catcol"><button class="stage" data-cat="${kind}" aria-label="Tu gato. Tócalo"><p class="bubble"></p><canvas width="720" height="720"></canvas></button></div>`;
 let lastKey='';
-function paintCat(force){const b=document.querySelector('.view:not([hidden]) .stage');if(!b||document.hidden)return;const kind=b.dataset.cat,img=sheet(kind),m=mood(kind),i=m.f[Math.floor(Date.now()/m.ms)%m.f.length],text=Date.now()<bubbleUntil?bubble:m.say;
+function paintCat(force){const b=document.querySelector('.view:not([hidden]) .stage');if(!b||document.hidden)return;const kind=b.dataset.cat;
+ if(kind!==clipKind){clipKind=kind;clip=0;clipAt=Date.now();sheet(kind+'-b');sheet(kind+'-c')}
+ const m=mood(kind),img=sheet(m.s),i=m.f[Math.floor(Date.now()/m.ms)%m.f.length],text=Date.now()<bubbleUntil?bubble:m.say;
  const p=b.firstChild;if(p.textContent!==text)p.textContent=text;b.dataset.st=m.st;
- const c=b.lastChild;if(!img.complete||!img.naturalWidth)return;const key=kind+i;if(!force&&key===lastKey&&c.dataset.done)return;lastKey=key;c.dataset.done=1;
+ const c=b.lastChild;if(!img.complete||!img.naturalWidth)return;const key=m.s+i;if(!force&&key===lastKey&&c.dataset.done)return;lastKey=key;c.dataset.done=1;
  const w=img.naturalWidth/4,g=c.getContext('2d');g.clearRect(0,0,720,720);g.imageSmoothingQuality='high';g.drawImage(img,i%4*w,(i/4|0)*w,w,w,0,0,720,720)}
 setInterval(paintCat,90);
-function cheer(m){cheerUntil=Date.now()+2600;if(m){bubble=m;bubbleUntil=cheerUntil}paintCat()}
+function cheer(m){cheerUntil=Date.now()+2200;if(m){bubble=m;bubbleUntil=cheerUntil}paintCat()}
 window.pal={react(m,a){const on=document.querySelector('.view:not([hidden]) .stage');if(on){if(a==='love'||a==='swat')cheer(m);else if(m){bubble=m;bubbleUntil=Date.now()+2600}}else if(a==='love')window.ippo3d?.cheer()},leap(){cheer()},talk(m){bubble=m;bubbleUntil=Date.now()+2600}};
 function burst(el){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const r=el.getBoundingClientRect();for(let i=0;i<14;i++){const p=document.createElement('i');p.className='petal';p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;background:${['#f4a9bb','#ffd66b','#8fc3e6','#fbe0e6'][i%4]}`;document.body.append(p);const a=Math.random()*6.28,d=30+Math.random()*80;p.animate([{opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+40}px) rotate(220deg)`,opacity:0}],{duration:750}).onfinish=()=>p.remove()}}
 
@@ -193,12 +199,16 @@ const PDFS='https://edward465454.github.io/plan-maestro-notion/biblioteca.html',
 const BOOKS=[['hon','Libro actual','本','#2f6f5e',42],['jp','Japonés I','日','#b23b35',18],['mu','Teoría musical','音','#5b4a8a',7],['en','English Grammar','英','#2c4a7c',55]];
 const PAPERS=[['Gestión','#9b2f2a'],['New York Times','#1d1f26'],['Wall Street Journal','#27395a']];
 const COURSES=[['SAP','#1f6fb2',['Navegación','Módulo MM','Módulo FI','Proyecto final']],['SIGA','#2f8f76',['Catálogo','Requerimientos','Órdenes','Almacén']],['SIAF','#a5662a',['Compromiso','Devengado','Girado','Reportes']]];
-const vol=(k,n,mark,c,kind)=>`<button class="vol" data-book="${k}" data-kind="${kind}" style="--c:${c}" aria-label="${n}"><span class="v3"><span class="vs">${n}</span><span class="vf"><em>${mark}</em><strong>${n}</strong></span><span class="vt"></span></span></button>`;
-function library(){return catHTML('libro')+`<div class="col wide"><div class="shelfroom">
- <div class="stand">${BOOKS.map(([k,n,m,c])=>vol(k,n,m,c,'book')).join('')}</div><div class="board"></div>
- <div class="stand">${PAPERS.map(([n,c],i)=>vol('p'+i,n,'新',c,'paper')).join('')}</div><div class="board"></div>
- <div class="stand">${COURSES.map(([n,c])=>vol(n,n,'授',c,'course')).join('')}</div><div class="board"></div></div></div>
- <div class="col"><a class="go" href="${PDFS}" target="_blank" rel="noopener">📚 Mis PDF y sala de lectura</a></div><div class="col"><a class="go ghost" href="${FOLIO}" target="_blank" rel="noopener">Abrir Folio</a></div>`}
+const vol=(k,n,mark,c,kind,i)=>`<button class="vol" data-book="${k}" data-kind="${kind}" style="--c:${c};--h:${[1,.9,.96,.86][i%4]};--d:${i*70}ms" aria-label="${n}"><span class="v3"><span class="vs">${n}</span><span class="vf"><em>${mark}</em><strong>${n}</strong></span><span class="vt"></span></span></button>`;
+const prop=(n,c='')=>`<img class="prop ${c}" src="img/decor/${n}.webp" alt="" aria-hidden="true">`;
+const shelf=(jp,es,books,a,b)=>`<div class="plate"><b>${jp}</b><span>${es}</span></div><div class="stand">${a?prop(a):''}${books}${b?prop(b):''}</div><div class="board"></div>`;
+function library(){const n=store.get('pages-'+today,0),title=store.get('book','');return catHTML('libro')+`<div class="col"><div class="shelfroom">
+ <div class="noren"><span>本</span><span>棚</span><span>読</span><span>書</span></div>${prop('farol','hang l')}${prop('farol','hang r')}
+ ${shelf('本','Mis libros',BOOKS.map(([k,n,m,c],i)=>vol(k,n,m,c,'book',i)).join(''),'',"bonsai")}
+ ${shelf('新聞','Diarios',PAPERS.map(([n,c],i)=>vol('p'+i,n,'新',c,'paper',i+1)).join(''),'daruma','te')}
+ ${shelf('授業','Cursos',COURSES.map(([n,c],i)=>vol(n,n,'授',c,'course',i+2)).join(''),'jarron','maneki')}</div></div>
+ <div class="col"><section class="reading"><i>読</i><div><small>Leyendo ahora</small><b>${esc(title||'Elige tu libro en Lectura')}</b><div class="bar"><u style="width:${Math.min(100,n*10)}%"></u></div><small>${n} de 10 páginas hoy</small></div></section>
+ <a class="go lacquer" href="${PDFS}" target="_blank" rel="noopener">📚 Mis PDF y sala de lectura</a><a class="go ghost" href="${FOLIO}" target="_blank" rel="noopener">Abrir Folio</a></div>`}
 function openBook(btn){const k=btn.dataset.book,kind=btn.dataset.kind,name=btn.getAttribute('aria-label'),c=btn.style.getPropertyValue('--c');rustle();
  let right='';
  if(kind==='course'){const mods=COURSES.find(x=>x[0]===k)[2],d=store.get('mod-'+k,[]);right=`<ul class="mods">${mods.map(m=>`<li><button data-mod="${m}" data-c="${k}" aria-pressed="${d.includes(m)}">${m}</button></li>`).join('')}</ul>`}
@@ -209,14 +219,18 @@ function openBook(btn){const k=btn.dataset.book,kind=btn.dataset.kind,name=btn.g
   if(t.dataset.read){const r=store.get('read',{});r[k]=!r[k];store.set('read',r);t.textContent=r[k]?'Leído ✓':'Ya lo leí';if(r[k]){bell();react('¡Bien leído!');window.ippoHabits?.set(kind==='paper'?'gestion':'libro')}}
   if(t.dataset.mod){const key='mod-'+t.dataset.c,d=store.get(key,[]),on=!d.includes(t.dataset.mod);store.set(key,on?[...d,t.dataset.mod]:d.filter(x=>x!==t.dataset.mod));t.setAttribute('aria-pressed',on);if(on){bell();react('¡Avanzas!','love')}}}}
 
-function closing(){const c=store.get('close-'+today,{}),row=S.habitRow()||{};if(row['Ánimo'])c.mood=Object.keys(S.MOOD).find(k=>S.MOOD[k]===row['Ánimo'])||c.mood;if(c.best===undefined&&row['Lo mejor de hoy'])c.best=row['Lo mejor de hoy'];return catHTML('cierre')+`<div class="col">
-<section><div class="moods">${[['😄','Genial'],['🙂','Bien'],['😐','Regular'],['😮‍💨','Difícil']].map(([e,n])=>`<button aria-pressed="${c.mood===n}" data-mood="${n}">${e}<span>${n}</span></button>`).join('')}</div></section>
-<section><textarea id="bestday" rows="3" placeholder="⭐ Lo mejor de hoy">${esc(c.best||'')}</textarea></section></div>
-<div class="col"><section>${[0,1,2].map(i=>`<input class="tom" data-i="${i}" placeholder="明日 ${i+1}" value="${esc((c.tom||[])[i]||'')}">`).join('')}<button class="go" id="closeday">🌙 Cerrar el día</button></section></div>`}
+function closing(){const c=store.get('close-'+today,{}),row=S.habitRow()||{};if(row['Ánimo'])c.mood=Object.keys(S.MOOD).find(k=>S.MOOD[k]===row['Ánimo'])||c.mood;if(c.best===undefined&&row['Lo mejor de hoy'])c.best=row['Lo mejor de hoy'];const h=window.ippoHabits?.get()||{},n=HB.filter(x=>h[x[0]]).length;return catHTML('cierre')+`<div class="col"><section class="stamps"><header><h3>今日</h3><span>${n} de ${HB.length} cumplidos</span></header><div>${HB.map(([id,name,jp],i)=>`<p class="${h[id]?'on':''}" style="--d:${i*90}ms"><i>${h[id]?'済':jp[0]}</i><small>${name}</small></p>`).join('')}</div></section>
+<section><header><h3>気分</h3><span>¿Cómo te sentiste?</span></header><div class="moods">${[['😄','Genial'],['🙂','Bien'],['😐','Regular'],['😮‍💨','Difícil']].map(([e,n])=>`<button aria-pressed="${c.mood===n}" data-mood="${n}"><i>${e}</i><span>${n}</span></button>`).join('')}</div></section>
+<section class="washi"><header><h3>一番</h3><span>Lo mejor de hoy</span></header><textarea id="bestday" rows="3" placeholder="Escribe aquí…">${esc(c.best||'')}</textarea></section></div>
+<div class="col"><section><header><h3>明日</h3><span>Mañana, en tres tablillas</span></header><div class="emas">${[0,1,2].map(i=>`<label class="ema" style="--d:${i*120}ms"><b>${'一二三'[i]}</b><input class="tom" data-i="${i}" placeholder="Algo para mañana" value="${esc((c.tom||[])[i]||'')}"></label>`).join('')}</div><button class="go lacquer" id="closeday">🌙 Cerrar el día</button></section></div>`}
+/* al cerrar el día suben faroles */
+function lanterns(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;for(let i=0;i<9;i++){const e=new Image;e.src='img/decor/farol.webp';e.className='sky-lantern';e.alt='';const w=34+Math.random()*40;e.style.cssText=`left:${5+i*10+Math.random()*6}vw;width:${w}px`;document.body.append(e);e.animate([{transform:'translateY(0) rotate(-6deg)',opacity:0},{opacity:1,offset:.12},{transform:`translate(${Math.random()*60-30}px,-115vh) rotate(8deg)`,opacity:.9}],{duration:3800+Math.random()*2200,delay:i*160,fill:'backwards',easing:'ease-in'}).onfinish=()=>e.remove()}}
 
-let view='hoy',gymOpen=false,histAsked=false;
+let lastWhere='',view='hoy',gymOpen=false,histAsked=false;
 function render(){const v=$('v-'+view);if(view==='hoy')return;
+ const where=view+(room||''),fresh=where!==lastWhere;lastWhere=where;v.classList.remove('enter');
  v.innerHTML=view==='habitos'?(room?ROOM[room]():dashboard()):view==='biblio'?library():closing();
+ if(fresh){void v.offsetWidth;v.classList.add('enter');clearTimeout(render.t);render.t=setTimeout(()=>v.classList.remove('enter'),1400)}
  document.body.dataset.room=view==='habitos'&&room||'';
  if(view==='habitos'&&room)v.firstElementChild.insertAdjacentHTML('afterend',catHTML(room));lastKey='';paintCat(true);
  if(view==='habitos'&&!room){S.on&&!histAsked&&(histAsked=true,S.history());const d=v.querySelector('details');d.ontoggle=()=>{statsOpen=d.open;d.open&&chart()};statsOpen&&chart()}if($('bodybox')){T.queue=GYM[muscle][1].slice(0,3).map(x=>x[0]);paintGym();const d=v.querySelector('details');d.ontoggle=()=>gymOpen=d.open;d.open=gymOpen}paintTimer()}
@@ -230,7 +244,7 @@ document.addEventListener('pointermove',e=>{if(chartDrag){yaw=chartDrag[1]+(e.cl
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>chartDrag=null));
 addEventListener('resize',()=>view==='habitos'&&!room&&chart());
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-muscle]');if(!t||!t.closest('.view'))return;const d=t.dataset;
- if(d.cat){const l=SAY[d.cat];cheer(l[Math.random()*l.length|0]);burst(t.lastChild);tone(520+Math.random()*300,.14);return}
+ if(d.cat){const l=SAY[d.cat];nextClip();clipAt+=2200;cheer(l[Math.random()*l.length|0]);burst(t.lastChild);tone(520+Math.random()*300,.14);return}
  if(d.hz&&e.detail===0){tone(+d.hz);$('note').textContent=d.n}
  if(d.room!==undefined){room=d.room||null;tab='';stopTimer();if(room==='gym'){T.work=40;T.rest=20}if(['musica','pintar','libro'].includes(room)){T.work=room==='libro'?900:600;T.rest=120;T.sets=1;T.queue=[]}render();scrollTo(0,0);if(room){cheerUntil=0;bubbleUntil=0;paintCat(true)};return}
  if(d.tick){const h=window.ippoHabits,on=!h.get()[d.tick];h.set(d.tick,on);if(on){tone(880,.25);react('¡いいね!','love')}render();return}
@@ -252,7 +266,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-mus
  if(t.id==='cube'){if(cubeI){clearInterval(cubeI);cubeI=0;const s=((performance.now()-cubeT)/1000).toFixed(2);$('ct').textContent=s;if(!store.get('best')||+s<+store.get('best')){store.set('best',s);$('best').textContent='Mejor: '+s+' s';window.pal?.leap()}}else{cubeT=performance.now();cubeI=setInterval(()=>{const c=$('ct');if(c)c.textContent=((performance.now()-cubeT)/1000).toFixed(2)},70);react('¡Ya!','swat')}}
  if(d.sport){const k='sport-'+today,s=store.get(k,[]),on=!s.includes(d.sport);store.set(k,on?[...s,d.sport]:s.filter(x=>x!==d.sport));t.setAttribute('aria-pressed',on);if(on)react('¡A jugar!','swat')}
  if(d.mood){const k='close-'+today,c=store.get(k,{});c.mood=d.mood;store.set(k,c);S.day({'Ánimo':S.MOOD[d.mood]});t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));react('Anotado')}
- if(t.id==='closeday'){const k='close-'+today,c=store.get(k,{}),sent=c.sent||[];for(const x of(c.tom||[]).map(x=>(x||'').trim()).filter(Boolean))if(!sent.includes(x)){S.addTask(x,'✅ Tarea',S.add(S.today(),1));sent.push(x)}c.sent=sent;store.set(k,c);if(c.best)S.day({'Lo mejor de hoy':c.best});t.textContent='Día cerrado ✓';bell();react('おやすみ… zzz','sleep')}});
+ if(t.id==='closeday'){lanterns();bell();const k='close-'+today,c=store.get(k,{}),sent=c.sent||[];for(const x of(c.tom||[]).map(x=>(x||'').trim()).filter(Boolean))if(!sent.includes(x)){S.addTask(x,'✅ Tarea',S.add(S.today(),1));sent.push(x)}c.sent=sent;store.set(k,c);if(c.best)S.day({'Lo mejor de hoy':c.best});t.textContent='Día cerrado ✓';bell();react('おやすみ… zzz','sleep')}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='bestday')S.day({'Lo mejor de hoy':t.value});if(t.dataset.gpt){const u=t.value.trim();store.set('gpt-'+t.dataset.gpt,/^https:\/\/(chatgpt\.com|chat\.openai\.com)\//.test(u)?u:'');render()}});
 document.addEventListener('input',e=>{const t=e.target,k='close-'+today;if(t.dataset.kg){const w=store.get('kg',{});w[t.dataset.kg]=t.value;store.set('kg',w)}if(t.dataset.learn)store.set('learn-'+t.dataset.learn,t.value);if(t.id==='booktitle')store.set('book',t.value);if(t.id==='bestday'){const c=store.get(k,{});c.best=t.value;store.set(k,c)}if(t.classList.contains('tom')&&t.dataset.i){const c=store.get(k,{});c.tom=c.tom||[];c.tom[t.dataset.i]=t.value;store.set(k,c)}});
 }
