@@ -92,6 +92,12 @@ export default {
         if (!/^\d{4}-\d\d-\d\d$/.test(today)) return send({ error: 'Falta la fecha' }, 400);
         return send(await state(today));
       }
+      if (req.method === 'GET' && url.pathname === '/racha') { // historial de hábitos, solo lectura
+        const today = url.searchParams.get('today') || '';
+        if (!/^\d{4}-\d\d-\d\d$/.test(today)) return send({ error: 'Falta la fecha' }, 400);
+        const from = new Date(today + 'T12:00:00Z'); from.setUTCDate(from.getUTCDate() - 400);
+        return send({ h: await query('h', { and: [{ property: 'Fecha', date: { on_or_after: from.toISOString().slice(0, 10) } }, { property: 'Fecha', date: { on_or_before: today } }] }) });
+      }
       const body = await req.json();
       if (req.method === 'POST' && url.pathname === '/update') {
         if (!/^[0-9a-f-]{32,36}$/i.test(body.page_id)) return send({ error: 'Página no válida' }, 400);

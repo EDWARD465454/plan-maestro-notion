@@ -1,0 +1,114 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Mi gato y mi racha</title><link rel="manifest" href="manifest.json"><link rel="icon" href="img/icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:"Hiragino Mincho ProN","Noto Serif JP",Georgia,serif;background:#171922;color:#fdf6ea;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:12px}
+main{width:100%;max-width:560px}
+#scene{position:relative;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#2b3350 center/cover;cursor:pointer}
+#scene::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(16,14,24,.55));pointer-events:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+#streak{position:absolute;z-index:2;left:16px;top:12px;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+#n{font-size:64px;line-height:1;color:#ffd9a0}#nl{font-size:15px}
+#seal{position:absolute;z-index:2;right:14px;top:14px;background:#a8362d;border-radius:10px;padding:8px 11px;font-size:30px}
+#say{position:absolute;z-index:2;left:0;right:0;bottom:12px;text-align:center;font-size:18px;text-shadow:0 2px 10px #000}
+.card{background:#222533;border-radius:14px;padding:14px;margin-top:10px}
+#habits{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+#habits div{font-size:24px;border-radius:10px;padding:8px 0;background:#2d3041;filter:grayscale(1);opacity:.45}
+#habits div.on{filter:none;opacity:1;background:#3d5a46}
+#week{display:flex;justify-content:space-between;text-align:center;font-size:12px;color:#c9c3b8}
+#week b{display:flex;width:34px;height:34px;border-radius:50%;margin:0 auto 4px;align-items:center;justify-content:center;background:#2d3041;font-weight:400;font-size:15px;color:#fdf6ea}
+#week b.ok{background:#a8362d}#week b.wc{background:#6b5a2a}#week b.part{box-shadow:inset 0 0 0 2px #a8362d}
+#gifts{display:flex;gap:8px;text-align:center;font-size:12px}
+#gifts div{flex:1;opacity:.4}#gifts div.on{opacity:1}#gifts span{display:block;font-size:24px}
+footer{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;color:#a9a49a}
+a{color:#ffd9a0}
+</style></head><body><main>
+<div id="scene" role="button" tabindex="0" aria-label="Tocar al gato">
+<canvas id="c" width="720" height="720"></canvas>
+<div id="streak"><div id="n">–</div><div id="nl">días de racha</div></div>
+<div id="seal">猫</div>
+<div id="say" aria-live="polite">Buscando tus hábitos…</div>
+</div>
+<div class="card" id="habits"></div>
+<div class="card" id="week"></div>
+<div class="card" id="gifts"></div>
+<footer><a href="./">⛩ Mi Hoy</a><span id="upd"></span></footer>
+</main>
+<script>
+var SRC={};['s','s_hat','x','x_hat'].forEach(function(k){SRC[k]='img/gato/'+k+'.webp'});SRC.day='img/gato/day.jpg';SRC.night='img/gato/night.jpg';
+var HABITS=[['💧 Agua','💧'],['📖 Leer','📖'],['🗣️ Inglés','🗣️'],['🇯🇵 Japonés','🇯🇵'],['🏋️ Gym','🏋️'],['🎹 Piano','🎹'],['🎨 Pintar','🎨']];
+var NEED=3,GIFTS=[[0,'🧶','Ovillo'],[3,'🟥','Cojín'],[7,'🏮','Farol'],[14,'🎣','Pesca'],[30,'⛩️','Torii']];
+var $=function(i){return document.getElementById(i)};
+var days={},st={streak:0,best:0,wild:[],asleep:false,loaded:false};
+function key(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function ago(n){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return key(d)}
+function count(k){var r=days[k];return r?HABITS.filter(function(h){return r[h[0]]==='__YES__'}).length:0}
+function ok(n){return count(ago(n))>=NEED}
+/* racha hacia atrás; un comodín cubre un día suelto cada 7 */
+function compute(){var s=0,w=[],d=ok(0)?0:1;
+ for(;d<400;d++){if(ok(d)){s++;continue}
+  if(!ok(d+1)||w.some(function(m){return d-m<7}))break;w.push(d)}
+ var best=0,run=0,used=1000;
+ for(var i=400;i>=0;i--){if(ok(i)){run++;best=Math.max(best,run)}else if(i>0){if(run&&ok(i-1)&&used-i>=7)used=i;else{run=0;used=1000}}}
+ st.streak=s;st.wild=w;st.best=Math.max(best,s);st.asleep=st.best>0&&!ok(0)&&!ok(1)&&!ok(2)}
+function paint(){
+ var t=count(ago(0));$('n').textContent=st.streak;$('nl').textContent=st.streak===1?'día de racha':'días de racha';
+ $('say').textContent=t>=NEED?'Hoy cumplido ✓':st.asleep&&!t?'Zzz… un hábito lo despierta':!st.best&&!t?'Marca '+NEED+' hábitos para empezar':'Faltan '+(NEED-t)+' para hoy';
+ $('habits').replaceChildren.apply($('habits'),HABITS.map(function(h){var e=document.createElement('div');e.textContent=h[1];e.title=h[0];if((days[ago(0)]||{})[h[0]]==='__YES__')e.className='on';return e}));
+ var names=['D','L','M','M','J','V','S'],w=[];
+ for(var i=6;i>=0;i--){var e=document.createElement('div'),b=document.createElement('b'),d=new Date();d.setDate(d.getDate()-i);
+  if(ok(i)){b.className='ok';b.textContent='✓'}else if(st.wild.indexOf(i)>=0){b.className='wc';b.textContent='🃏'}else if(count(ago(i))){b.className='part';b.textContent=count(ago(i))}
+  e.append(b,names[d.getDay()]);w.push(e)}
+ $('week').replaceChildren.apply($('week'),w);
+ $('gifts').replaceChildren.apply($('gifts'),GIFTS.map(function(g){var e=document.createElement('div'),s=document.createElement('span');s.textContent=g[1];if(st.best>=g[0])e.className='on';e.append(s,st.best>=g[0]?g[2]:g[0]+' días');return e}))}
+/* escena */
+var IMG={};['s','s_hat','x','x_hat'].forEach(function(k){var i=new Image;i.src=SRC[k];IMG[k]=i});
+var h=new Date().getHours();$('scene').style.backgroundImage='url('+SRC[h>=18||h<6?'night':'day']+')';
+var m=new Date(),xmas=(m.getMonth()===11)||(m.getMonth()===0&&m.getDate()<=6);
+var c=$('c').getContext('2d'),act=0,until=0,hearts=[],jump=0;
+var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function has(n){return st.best>=n}
+function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function draw(t){c.clearRect(0,0,720,720);
+ var asleep=st.loaded&&st.asleep&&!count(ago(0));
+ if(has(30)){var X=70,Y=250;box(X,Y,210,22,'#a8362d');box(X-14,Y-18,238,20,'#2a1d1c');box(X+16,Y+52,178,14,'#a8362d');box(X+28,Y,20,330,'#a8362d');box(X+162,Y,20,330,'#a8362d')}
+ if(has(7)){var sw=Math.sin(t/900)*6,lx=590+sw;box(595,0,3,190,'#2a1d1c');c.save();c.shadowColor='#ffca6b';c.shadowBlur=45+Math.sin(t/300)*8;c.fillStyle='#e8703a';c.beginPath();c.ellipse(lx+6,240,46,56,0,0,7);c.fill();c.restore();box(lx-18,180,48,12,'#2a1d1c');box(lx-18,290,48,12,'#2a1d1c');c.fillStyle='#fff3d0';c.font='44px serif';c.textAlign='center';c.fillText('福',lx+6,256)}
+ var size=Math.min(1,.72+Math.min(st.streak,30)/30*.28)*520,x=360-size/2,y=640-size*.9;
+ if(has(3)){c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(360,632,size*.45,size*.1,0,0,7);c.fill();c.fillStyle='#8f2a2a';c.beginPath();c.ellipse(360,620,size*.43,size*.095,0,0,7);c.fill();c.fillStyle='#b4403a';c.beginPath();c.ellipse(360,608,size*.41,size*.08,0,0,7);c.fill()}
+ var sheet='s',f;
+ if(asleep)f=30+Math.floor(t/420)%6;
+ else if(t<until&&act===1)f=18+Math.floor(t/85)%12;
+ else if(t<until&&act===2){sheet='x';f=8+Math.floor(t/500)%6}
+ else if(t<until&&act===3){sheet='x';f=Math.floor(t/380)%8}
+ else f=Math.floor(t/150)%18;
+ var im=IMG[sheet+(xmas?'_hat':'')],dy=0;
+ if(t<jump)dy=-Math.sin((jump-t)/500*Math.PI)*60;
+ if(im.complete&&im.naturalWidth)c.drawImage(im,f%6*240,Math.floor(f/6)*240,240,240,x,y+dy,size,size);
+ c.textAlign='left';
+ if(asleep){c.font='600 46px serif';c.fillStyle='#fff8ea';for(var i=0;i<3;i++){var u=(t/2600+i/3)%1;c.globalAlpha=1-u;c.fillText('z',470+u*80,360-u*130)}c.globalAlpha=1}
+ hearts=hearts.filter(function(a){return t-a.t<1200});hearts.forEach(function(a){var u=(t-a.t)/1200;c.globalAlpha=1-u;c.fillStyle='#ff6b7a';c.font='56px serif';c.fillText('♥',a.x,360-u*150)});c.globalAlpha=1;
+ if(!still)requestAnimationFrame(draw)}
+var turn=0;
+function pet(){var t=performance.now();jump=t+500;hearts.push({t:t,x:300+Math.random()*120});
+ var acts=[0];if(has(3))acts.push(1);if(has(7))acts.push(2);if(has(14))acts.push(3);
+ act=acts[++turn%acts.length];until=t+8000;if(still)draw(t)}
+$('scene').onclick=pet;$('scene').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pet()}};
+requestAnimationFrame(draw);
+/* datos: Notion por el puente, o este equipo si no está conectado */
+function read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function use(rows,note){days={};rows.forEach(function(r){var k=(r['date:Fecha:start']||'').slice(0,10);if(!k)return;if(!days[k])days[k]=Object.assign({},r);else Object.keys(r).forEach(function(p){if(r[p]==='__YES__')days[k][p]='__YES__'})});
+ st.loaded=true;compute();paint();if(still)draw(0);
+ $('upd').textContent=note+' '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}
+var cfg=read('plan-maestro-puente');
+function get(path){return fetch(cfg.url+path,{headers:{'x-key':cfg.key}}).then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error);e.status=r.status;throw e}return j})})}
+function load(){
+ if(!cfg){use((read('plan-maestro-v1')||{h:[]}).h,'Solo este equipo ·');return}
+ var q='?today='+ago(0);
+ /* un puente antiguo no tiene /racha: entonces solo hay los últimos 9 días */
+ get('/racha'+q).catch(function(e){if(e.status!==404)throw e;return get('/state'+q)}).then(function(d){use(d.h,'Notion ·')},function(e){if(!st.loaded)$('say').textContent='Sin conexión con Notion: '+e.message})}
+load();
+setInterval(function(){if(!document.hidden)load()},120000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+addEventListener('storage',load);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>
