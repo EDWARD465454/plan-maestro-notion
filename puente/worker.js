@@ -6,7 +6,9 @@ const DS = {
   t: '44036afd-8685-812e-8edc-000b67192271', // Mis pendientes
   p: '44036afd-8685-8122-b0e9-000be943b4d9', // Mis pagos
   g: '44136afd-8685-8118-baeb-000b3cbb4106', // Periódicos
+  c: '44036afd-8685-81ed-8141-000bf2f77f42', // Mis clases (sesiones de cursos)
 };
+const CURSOS = '44036afd-8685-81f9-ac53-000bcbc468a9'; // Mis cursos: solo lectura
 let env_, schemas = {};
 
 async function notion(path, method = 'GET', body) {
@@ -31,6 +33,7 @@ function flat(page) {
     else if (v.type === 'number') o[name] = v.number;
     else if (v.type === 'date') o['date:' + name + ':start'] = v.date ? v.date.start : null;
     else if (v.type === 'url') o[name] = v.url;
+    else if (v.type === 'relation') o[name] = v.relation.map(x => x.id);
     else if (v.type === 'files') { const x = v.files[0]; o[name] = x ? (x.file || x.external).url : null; }
   }
   return o;
@@ -53,16 +56,43 @@ async function props(k, p) {
   }
   return out;
 }
-async function query(k, filter) { // todas las páginas, de la más antigua a la más nueva
+async function query(k, filter, ds = DS[k]) { // todas las páginas, de la más antigua a la más nueva
   const out = []; let start_cursor;
   do {
-    const j = await notion(`data_sources/${DS[k]}/query`, 'POST', { filter, page_size: 100, start_cursor, sorts: [{ timestamp: 'created_time', direction: 'ascending' }] });
+    const j = await notion(`data_sources/${ds}/query`, 'POST', { filter, page_size: 100, start_cursor, sorts: [{ timestamp: 'created_time', direction: 'ascending' }] });
     out.push(...j.results.map(flat));
     start_cursor = j.has_more ? j.next_cursor : undefined;
   } while (start_cursor);
   return out;
 }
 const create = (k, properties) => notion('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: DS[k] }, properties });
+
+// cursos en marcha y todas sus sesiones
+async function cursos() {
+  const [k, c] = await Promise.all([query('k', { property: 'En curso', checkbox: { equals: true } }, CURSOS), query('c')]);
+  return { k, c };
+}
+// ¿la página está en alguna de tus tablas? (nada más se puede tocar)
+async function tabla(id) {
+  if (!/^[0-9a-f-]{32,36}$/i.test(id || '')) return null;
+  const page = await notion('pages/' + id);
+  return Object.keys(DS).find(x => DS[x] === page.parent.data_source_id) || null;
+}
+const append = (id, block) => notion(`blocks/${id}/children`, 'PATCH', { children: [block] });
+// foto -> archivo de Notion -> imagen al final de la página
+async function foto(req, id) {
+  const type = req.headers.get('content-type') || '', ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[type];
+  if (!ext) return { error: 'Solo fotos JPG, PNG o WebP' };
+  const bytes = await req.arrayBuffer();
+  if (bytes.byteLength > 5 * 1024 * 1024) return { error: 'La foto pasa de 5 MB' };
+  const up = await notion('file_uploads', 'POST', { mode: 'single_part', filename: 'foto.' + ext, content_type: type });
+  const form = new FormData();
+  form.append('file', new Blob([bytes], { type }), 'foto.' + ext);
+  const r = await fetch(`https://api.notion.com/v1/file_uploads/${up.id}/send`, { method: 'POST', headers: { Authorization: 'Bearer ' + env_.NOTION_TOKEN, 'Notion-Version': '2025-09-03' }, body: form });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'Notion no aceptó la foto');
+  await append(id, { object: 'block', type: 'image', image: { type: 'file_upload', file_upload: { id: up.id } } });
+  return { ok: true };
+}
 
 const making = {}; // evita crear dos veces la fila del mismo día
 function todayRow(today) {
@@ -132,7 +162,21 @@ export default {
         return send({ g: j.results.map(flat) });
       }
       if (req.method === 'GET' && url.pathname === '/titulares') return send({ n: await headlines() });
+      if (req.method === 'GET' && url.pathname === '/cursos') return send(await cursos());
+      if (req.method === 'POST' && url.pathname === '/foto') {
+        const id = url.searchParams.get('page');
+        if (!await tabla(id)) return send({ error: 'Página no permitida' }, 403);
+        const j = await foto(req, id);
+        return send(j, j.error ? 400 : 200);
+      }
       const body = await req.json();
+      if (req.method === 'POST' && url.pathname === '/nota') { // una línea al final de la página
+        const text = String(body.text || '').trim().slice(0, 1900);
+        if (!text) return send({ error: 'Nota vacía' }, 400);
+        if (!await tabla(body.page_id)) return send({ error: 'Página no permitida' }, 403);
+        await append(body.page_id, { object: 'block', type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ text: { content: text } }] } });
+        return send({ ok: true });
+      }
       if (req.method === 'POST' && url.pathname === '/update') {
         if (!/^[0-9a-f-]{32,36}$/i.test(body.page_id)) return send({ error: 'Página no válida' }, 400);
         const page = await notion('pages/' + body.page_id);
@@ -141,7 +185,7 @@ export default {
         await notion('pages/' + body.page_id, 'PATCH', { properties: await props(k, body.props) });
         return send({ ok: true });
       }
-      if (req.method === 'POST' && url.pathname === '/create' && ['t', 'p', 'g'].includes(body.kind)) {
+      if (req.method === 'POST' && url.pathname === '/create' && ['t', 'p', 'g', 'c'].includes(body.kind)) {
         return send({ id: (await create(body.kind, await props(body.kind, body.props))).id });
       }
       return send({ error: 'No existe' }, 404);

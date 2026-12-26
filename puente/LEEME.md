@@ -7,3 +7,9 @@
 5. **En tu página:** botón "Conectar Notion" → pega la dirección del Worker (`https://....workers.dev`) y tu APP_KEY.
 
 No pegues la llave de Notion en chats ni en este repositorio.
+
+## Actualizar el puente (cuando la app Ippo lo pida)
+
+Tus claves no se tocan. En https://dash.cloudflare.com → Workers & Pages → tu puente → **Edit code** → borra todo → pega el `worker.js` nuevo → **Deploy**.
+
+Lo nuevo: sesiones de cursos (`/cursos`), fotos (`/foto`) y notas (`/nota`). Las tablas «Mis cursos» y «Mis clases» deben estar dentro de «Mi 2027», que ya compartiste con tu integración.
