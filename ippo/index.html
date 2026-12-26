@@ -194,12 +194,19 @@ button.now{width:100%;text-align:left;color:inherit}.now img{width:72px;height:7
 .di.ok{background:#f6f1e3}.di.ok .nm b{text-decoration:line-through;text-decoration-color:#b83f33;color:#6b6350}.di.ok .ck{background:#b83f33;border-color:#b83f33;color:#fff;rotate:-8deg}
 .nowl{display:flex;align-items:center;gap:8px;color:#b83f33;flex:none}.nowl i{font:700 11.5px "Zen Kaku Gothic New",sans-serif}.nowl::after{content:"";flex:1;height:1.5px;background:currentColor}
 .dia .two{grid-template-columns:1.5fr 1fr 54px}.dia .two .ghost{padding:0 6px}#temp.hola{font-size:28px;white-space:nowrap}
+.seg.lug{width:min(100%,340px);margin:0 auto}#sheet .lug+h2{margin-top:0}
 /* hora y minutos */
 .stp{display:flex;align-items:center;justify-content:center;gap:14px}.stp>button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;flex:none}.stp label{min-width:150px;text-align:center}.stp label small{display:block;color:var(--soft);font-size:13px}.stp label b,#sheet .stp input{font:800 30px/1.2 "Shippori Mincho B1",serif}#sheet .stp input{border:0;background:none;width:172px;min-height:0;padding:0;text-align:center}#sheet .stp input::-webkit-calendar-picker-indicator{display:none}
 .stp.tm{gap:10px}.tm .clock{min-width:4.2ch}#sheet.run .tm>button{visibility:hidden}
 .dial{position:relative;width:min(100%,33dvh);aspect-ratio:1;margin:0 auto;touch-action:none}.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.dial .stage{position:absolute;inset:9%;width:82%;margin:0;pointer-events:none}.dial circle{fill:none;stroke-width:8;stroke:var(--line)}.dial path{stroke:var(--soft);stroke-width:1.5;opacity:.5}.dial .fg{stroke:var(--aka);stroke-linecap:round}.dial .kn{fill:var(--card);stroke:var(--aka);stroke-width:4}#sheet.run .kn{display:none}
 [data-a=dsiempre][aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
 @media(prefers-color-scheme:dark){:root{--bg:#141a2b;--card:#1f2740;--soft:#a7adc2;--line:#343e5e;--aka:#d2574a}}
+/* detalles: números alineados, la lista entra en cascada, el sello cae y la línea tacha */
+.clock,.di .ho,.stp b,.hr,#dt{font-variant-numeric:tabular-nums lining-nums}
+.entra .di{animation:cae .42s cubic-bezier(.2,.9,.25,1) backwards}.entra .di:nth-child(2){animation-delay:.04s}.entra .di:nth-child(3){animation-delay:.08s}.entra .di:nth-child(4){animation-delay:.12s}.entra .di:nth-child(5){animation-delay:.16s}.entra .di:nth-child(6){animation-delay:.2s}.entra .di:nth-child(n+7){animation-delay:.24s}@keyframes cae{from{opacity:0;transform:translateY(16px)}}
+.di.pop .ck{animation:stamp .45s cubic-bezier(.3,1.6,.5,1)}.di.pop .nm b{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 55%/100% 1.5px no-repeat;animation:tacha .4s ease-out}@keyframes tacha{from{background-size:0 1.5px}}
+.dial .fg{transition:stroke .4s}#sheet.over .dial .bg{stroke:var(--ok);animation:late 2.4s ease-in-out infinite}#sheet.over .clock{color:var(--ok)}@keyframes late{50%{opacity:.45}}
+#sheet:has(.lug) .dial{width:min(100%,27dvh)}.stp>button{transition:scale .15s}.stp>button:active{scale:.9}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body data-view="inicio">
 <main>
@@ -232,4 +239,4 @@ button.now{width:100%;text-align:left;color:inherit}.now img{width:72px;height:7
 <div id="koyomi" hidden></div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script src="sync.js?v=e7a831c2"></script><script src="app.js?v=e7a831c2"></script><script src="scene.js?v=e7a831c2"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>
+<script src="sync.js?v=7d657aa3"></script><script src="app.js?v=7d657aa3"></script><script src="scene.js?v=7d657aa3"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>
