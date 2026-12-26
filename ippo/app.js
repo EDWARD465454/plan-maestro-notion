@@ -216,7 +216,7 @@ const listas=m=>{if(!Array.isArray(m))return;const have=musica(),ids=have.map(x=
 const SOLA=()=>matchMedia('(display-mode:standalone)').matches||!!navigator.standalone,url64=o=>b64(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 let par=null;
 function mio(){const h=location.hash;if(!h.startsWith('#mio='))return false;window.history.replaceState(null,'',location.pathname);let o;try{o=unb64(h.slice(5))}catch(e){return false}listas(o.m);
- if(S.on){if(o.q)qrSheet();else if(!SOLA()&&o.k)instalar();return!SOLA()&&!!(o.q||o.k)}
+ if(S.on&&!o.c){if(o.q)qrSheet();else if(!SOLA()&&o.k)instalar();return!SOLA()&&!!(o.q||o.k)}
  if(/^https:\/\/[\w.-]+\.workers\.dev$/.test(o.u))set('puente',o.u);
  if(o.q){sheet('<h2>Aquí no está tu conexión</h2><p class="t">Abre este enlace en el Chrome de tu laptop, donde ya usabas tu página de hábitos.</p><button class="ghost" data-a="con">Escribir la llave a mano</button>');return true}
  if(o.u&&o.k){par=[o.u,o.k];if(SOLA())return S.connect(...par),true;sheet('<h2>Conectar este equipo</h2><p class="t">Todo lo que marques aquí se guardará en tu Notion.</p><button class="big" data-a="unir">🔗 Conectar</button>');return true}
