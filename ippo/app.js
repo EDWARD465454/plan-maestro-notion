@@ -68,7 +68,7 @@ const PIN=['#fff6c9','#ffe0dc','#dff0ff','#e2f5d8'],COLK={'🛒':'#d9822b','🧹
 
 /* ---------- pantallas ---------- */
 let view='inicio',list=get('list','compras'),cid=null;
-function next(){const m=NOW2(),H=HABS.filter(h=>h.at&&!isOn(h.id)).map(h=>({at:h.at,min:h.min,h})),c=sessionToday();if(c)H.push({at:'09:00',min:60,c});
+function next(){const m=NOW2(),H=HABS.filter(h=>h.at&&!isOn(h.id)).map(h=>({at:h.at,min:h.min,h})),c=sessionToday();if(c){const f=c.cur['date:Fecha:start']||'';H.push({at:f.length>10?hhmm(new Date(f).getHours()*60+new Date(f).getMinutes()):'09:00',min:60,c})}
  if(!H.length)return null;H.sort((a,b)=>a.at.localeCompare(b.at));return H.find(x=>{const[h,mm]=x.at.split(':');return+h*60+ +mm+x.min>=m})||H[0]}
 const NOW2=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
 const put=(id,html)=>{const e=$(id);if(e._h!==html){e._h=html;e.innerHTML=html;return true}};
@@ -213,8 +213,24 @@ const pedido=t=>`Ayúdame a programar esto: «${t}». Hoy es ${TODAY}. Usa mi Go
 /* ---------- hojas ---------- */
 const b64=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))),unb64=x=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 const listas=m=>{if(!Array.isArray(m))return;const have=musica(),ids=have.map(x=>x[1]);set('musica',[...have,...m.filter(x=>Array.isArray(x)&&LISTA.test(x[1])&&!ids.includes(x[1])).map(x=>[String(x[0]).slice(0,24),x[1]])].slice(0,12))};
-/* enlace personal «#mio=…»: deja puesta la dirección del puente y tus listas; la llave se escribe a mano */
-function mio(){const h=location.hash;if(!h.startsWith('#mio='))return false;window.history.replaceState(null,'',location.pathname);try{const o=unb64(h.slice(5));listas(o.m);if(/^https:\/\/[\w.-]+\.workers\.dev$/.test(o.u))set('puente',o.u);return!S.on}catch(e){return false}}
+/* conectar sin escribir claves: el equipo que ya tiene la llave muestra un QR y el otro lo escanea (#mio=…, no viaja por la red) */
+const SOLA=()=>matchMedia('(display-mode:standalone)').matches||!!navigator.standalone,url64=o=>b64(o).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let par=null;
+function mio(){const h=location.hash;if(!h.startsWith('#mio='))return false;window.history.replaceState(null,'',location.pathname);let o;try{o=unb64(h.slice(5))}catch(e){return false}listas(o.m);
+ if(S.on){if(o.q)qrSheet();else if(!SOLA()&&o.k)instalar();return!SOLA()&&!!(o.q||o.k)}
+ if(/^https:\/\/[\w.-]+\.workers\.dev$/.test(o.u))set('puente',o.u);
+ if(o.q){sheet('<h2>Aquí no está tu conexión</h2><p class="t">Abre este enlace en el Chrome de tu laptop, donde ya usabas tu página de hábitos.</p><button class="ghost" data-a="con">Escribir la llave a mano</button>');return true}
+ if(o.u&&o.k){par=[o.u,o.k];if(SOLA())return S.connect(...par),true;sheet('<h2>Conectar este equipo</h2><p class="t">Todo lo que marques aquí se guardará en tu Notion.</p><button class="big" data-a="unir">🔗 Conectar</button>');return true}
+ connForm();return true}
+async function qrSheet(){if(!window.qrcode)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='qr.js';e.onload=ok;e.onerror=no;document.head.append(e)}).catch(()=>{});if(!window.qrcode)return toast('No pude crear el QR');
+ const q=qrcode(0,'L');q.addData(new URL('conectar.html',location.href.split('#')[0]).href+'#mio='+url64({u:S.url,k:S.key,m:musica()}));q.make();
+ sheet(`<h2>Escanéame</h2><div style="background:#fff;border-radius:20px;padding:6px;width:min(100%,46dvh);margin:0 auto">${q.createSvgTag({cellSize:4,margin:16,scalable:true})}</div><p class="t">Abre la <b>cámara</b> de tu celular o iPad y apúntala aquí.<br>Es tu llave: no compartas esta imagen.</p>`)}
+/* iPad: el icono de inicio no hereda lo guardado en Safari, así que lleva la conexión en su propio enlace */
+function instalar(){if(install){install.prompt();install=null;return}
+ if(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&S.on){document.querySelector('link[rel=manifest]')?.remove();window.history.replaceState(null,'',location.pathname+'#mio='+url64({u:S.url,k:S.key,m:musica()}))}
+ const pasos=OS==='android'?[['1','Toca ⋮, arriba a la derecha.'],['2','Toca «Añadir a pantalla de inicio» o «Instalar».']]:/Windows/.test(navigator.userAgent)?[['1','Toca el icono de instalar, a la derecha de la dirección.']]:[['1','Toca Compartir (el cuadrado con flecha ↑).'],['2','Toca «Añadir a pantalla de inicio».'],['3','Abre Ippo desde el icono nuevo.']];
+ sheet(`<h2>${S.on?'Conectado ✓ Ahora instálala':'Instalar'}</h2>${OS==='android'?'<div id="inst"></div>':''}<div class="gd">${pasos.map(([k,x])=>`<p><i>${k}</i>${x}</p>`).join('')}</div>`);instBtn()}
+const instBtn=()=>{const e=$('inst');if(e&&install)e.innerHTML='<button class="big" style="width:100%" data-a="instalar">📲 Instalar</button>'}
 let T=null,timer=0,pic=null,page='hoy',lock=null;
 function sheet(html){$('sheet').innerHTML='<div class="grip"></div>'+html;$('veil').hidden=false}
 function close(){$('veil').hidden=true;$('sheet').innerHTML='';pic=null;clearInterval(timer);timer=0;if(T&&!T.end)T=null;stopRoom();rec?.abort();lock?.release?.().catch(()=>{});lock=null;render()}
@@ -247,15 +263,15 @@ async function send(){if(!pic)return;const f=new File([pic],`ippo-${TODAY}.jpg`,
 /* tus listas de Spotify viven en este equipo, no en el código */
 const LISTA=/^[A-Za-z0-9]{22}$/,SP=id=>'https://open.spotify.com/'+(id?'playlist/'+id:''),musica=()=>get('musica',[]).filter(m=>LISTA.test(m[1]));
 const PARA={gym:/gym|ejercicio|edm/i,libro:/relax|lectura|estudio|chill/i,gestion:/relax|chill/i,espiritu:/interior|alaban|adora/i};
-const musicaDe=id=>{const m=PARA[id]&&musica().find(m=>PARA[id].test(m[0]));return m?[['🎵','Música',SP(m[1])]]:[]};
-const musicSheet=()=>sheet(`<h2>Mi Spotify</h2><div class="set">${musica().map(([n,id])=>`<a href="${SP(id)}" target="_blank" rel="noopener">🎵 ${esc(n)}</a>`).join('')}<a href="${SP()}" target="_blank" rel="noopener">Abrir Spotify ↗</a><button data-a="nuevalista">＋ Añadir una lista</button></div>`);
+const JAZZ=['Jazz para estudiar','37i9dQZF1DX3SiCzCxMDOH'],musicaDe=id=>{const m=PARA[id]&&musica().find(m=>PARA[id].test(m[0]))||(['libro','gestion'].includes(id)?JAZZ:null);return m?[['🎵','Música',SP(m[1])]]:[]};
+const musicSheet=()=>sheet(`<h2>Mi Spotify</h2><div class="set">${[...musica(),JAZZ].map(([n,id])=>`<a href="${SP(id)}" target="_blank" rel="noopener">🎵 ${esc(n)}</a>`).join('')}<a href="${SP()}" target="_blank" rel="noopener">Abrir Spotify ↗</a><button data-a="nuevalista">＋ Añadir una lista</button></div>`);
 const ACCESOS=()=>[['💬','ChatGPT','https://chatgpt.com/'],['✨','Claude','https://claude.ai/'],['📅','Calendar','https://calendar.google.com/'],['📓','Notion',NP('44036afd86858108bb5dd0692dac82c7')],['▶️','YouTube',YT],['🥗','Fitia',store('com.nutrition.technologies.Fitia','1448277011')],...get('links',[])];
 const links=()=>sheet(`<h2>Accesos</h2><div class="lk wide">${ACCESOS().map(([i,n,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><span>${esc(i)}</span>${esc(n)}</a>`).join('')}<button data-a="musica"><span>🎵</span>Spotify</button><button data-a="foto" data-page="hoy"><span>📷</span>Foto</button><button data-a="nuevo"><span>＋</span>Añadir</button></div>`);
 const guide=()=>sheet(`<h2>Cómo se usa</h2><div class="gd">${[['家','Toca <b>Empezar</b>: es lo que toca ahora.'],['習','Marca ✓, o toca la tarjeta para hacerlo con cronómetro.'],['板','Dicta tus compras y quehaceres. Toca una nota cuando esté lista.'],['授','Tu sesión de hoy: Terminé o A medias.'],['本','Tus libros y diarios, a un toque.'],['省','De noche: ánimo, lo mejor del día y mañana.'],['予','Di qué y cuándo. Lo programa por ti.'],['暦','La hojita de la fecha abre tu calendario.']].map(([k,t])=>`<p><i>${k}</i><span>${t}</span></p>`).join('')}</div>${S.on?'<button class="big" data-a="cierra">¡Vamos! 一歩</button>':'<button class="big" data-a="con">🔗 Conectar mi Notion</button><button class="ghost" data-a="cierra">Explorar primero</button>'}`);
-let install=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e});
+let install=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;instBtn()});
 function settings(){const st=S.status,app=matchMedia('(display-mode:standalone)').matches||navigator.standalone;sheet(`<h2>Ajustes</h2><p class="t">${!S.on?'Ves datos de ejemplo. Conecta tu Notion.':st==='key'?'La llave no coincide.':st==='off'?`Sin conexión · ${S.pending} cambios esperando`:S.pending?`Guardando ${S.pending}…`:'✓ Conectado con Notion'}${S.on&&!S.v2&&st==='ok'?`<br>Falta actualizar tu puente para sesiones y fotos${S.waiting?` (${S.waiting} esperando)`:''}`:''}</p>
- <div class="set">${app?'':'<button data-a="instalar">📲 Instalar en este equipo</button>'}<button data-a="con">🔗 ${S.on?'Cambiar conexión':'Conectar mi Notion'}</button>${S.on&&!S.v2?`<button data-a="puente">🧩 Actualizar mi puente</button>`:''}${S.on?'<button data-a="codigo">📋 Copiar código para mi otro equipo</button>':''}<button data-a="guia">❔ Cómo se usa</button><a href="clasica.html">🏠 Versión anterior</a></div>`)}
-const connForm=()=>sheet(`<h2>Conectar Notion</h2><form class="set" id="cf"><input id="curl" placeholder="https://….workers.dev, o tu código" autocomplete="off" autocapitalize="off" value="${esc(S.url||get('puente',''))}" aria-label="Dirección del puente o código"><input id="ckey" type="password" placeholder="Tu llave (no hace falta con código)" autocomplete="off" aria-label="Llave"><button class="big" style="display:block;text-align:center">Conectar</button></form>`);
+ <div class="set">${app?'':'<button data-a="instalar">📲 Instalar en este equipo</button>'}<button data-a="con">🔗 ${S.on?'Cambiar conexión':'Conectar mi Notion'}</button>${S.on&&!S.v2?`<button data-a="puente">🧩 Actualizar mi puente</button>`:''}${S.on?'<button data-a="qr">📱 Conectar mi celular o iPad (QR)</button><button data-a="codigo">📋 Copiar código para mi otro equipo</button>':''}<button data-a="guia">❔ Cómo se usa</button><a href="clasica.html">🏠 Versión anterior</a></div>`)}
+const connForm=()=>sheet(`<h2>Conectar Notion</h2><form class="set" id="cf">${!S.on&&get('puente','')?'<p class="t">La dirección ya está puesta. Solo falta tu clave.</p>':''}<input id="curl" ${!S.on&&get('puente','')?'type="hidden"':''} placeholder="https://….workers.dev, o tu código" autocomplete="off" autocapitalize="off" value="${esc(S.url||get('puente',''))}" aria-label="Dirección del puente o código"><input id="ckey" type="password" placeholder="Tu clave" autocomplete="off" aria-label="Llave"><button class="big" style="display:block;text-align:center">Conectar</button></form>`);
 
 /* ---------- toques ---------- */
 const find=(k,id)=>S.rows(k).find(r=>r.url===id);
@@ -303,14 +319,14 @@ document.addEventListener('click',e=>{if(e.target.id==='veil')return close();if(
  links(){links()},musica(){musicSheet()},nuevalista(){sheet('<h2>Nueva lista</h2><p class="t">En Spotify: ⋮ → Compartir → Copiar enlace.</p><form class="set" id="mf"><input id="mn" placeholder="Nombre" maxlength="24"><input id="mu" type="url" placeholder="https://open.spotify.com/playlist/…"><button class="big" style="display:block;text-align:center">Añadir</button></form>')},nuevo(){sheet('<h2>Nuevo acceso</h2><form class="set" id="lf"><input id="ln" placeholder="Nombre" maxlength="14"><input id="lu" type="url" placeholder="https://…"><button class="big" style="display:block;text-align:center">Añadir</button></form>')},
  isla(){place=(place+1)%PLACES.length;set('isla',place);tone(560,.15);sceneNow()},
  ajustes(){settings()},guia(){guide()},cierra(){close()},con(){connForm()},
- instalar(){if(install){install.prompt();install=null}else sheet(`<h2>Instalar</h2><div class="gd">${(OS==='android'?[['1','Abre esta página en Chrome.'],['2','Toca ⋮ arriba a la derecha.'],['3','«Añadir a pantalla de inicio» o «Instalar».']]:[['1','Abre esta página en Safari.'],['2','Toca Compartir (el cuadrado con flecha ↑).'],['3','«Añadir a pantalla de inicio».']]).map(([k,x])=>`<p><i>${k}</i>${x}</p>`).join('')}</div>`)},
+ instalar(){instalar()},qr(){qrSheet()},unir(){if(par){set('instalar',true);S.connect(...par)}},
  puente(){sheet(`<h2>Actualizar tu puente</h2><div class="gd"><p><i>1</i>Copia el código nuevo.</p><p><i>2</i>En Cloudflare abre tu Worker → Edit code.</p><p><i>3</i>Borra todo, pega y toca Deploy.</p></div><button class="big" data-a="copiapuente">📋 Copiar código nuevo</button><a class="ghost" style="display:grid;place-content:center;color:inherit;text-decoration:none" href="https://dash.cloudflare.com" target="_blank" rel="noopener">Abrir Cloudflare ↗</a>`)},
  copiapuente(){const g=fetch('worker.txt').then(r=>{if(!r.ok)throw 0;return r.text()});(window.ClipboardItem&&navigator.clipboard?.write?navigator.clipboard.write([new ClipboardItem({'text/plain':g.then(x=>new Blob([x],{type:'text/plain'}))})]):g.then(x=>navigator.clipboard.writeText(x))).then(()=>{t.textContent='Copiado ✓'}).catch(()=>window.open('worker.txt','_blank'))},
  codigo(){navigator.clipboard?.writeText('ippo:'+b64({u:S.url,k:S.key,m:musica(),b:get('book',{}).t||''})).then(()=>toast('Copiado. Es tu llave: no lo compartas')).catch(()=>toast('No pude copiar'))}};
  A[d.a]?.()});
 /* deshacer un toque por error */
 function undo(k,r){undo.f=()=>{if(k==='c')S.setClass(r.url,{Vista:'__NO__'});else S.check(k,r,false);$('toast').style.pointerEvents='';toast('De vuelta');if(!$('koyomi').hidden)paintCal()};const t=$('toast');toast('');t.innerHTML='¡Listo! 🐾 <button data-a="undo" style="text-decoration:underline;padding:4px 8px;font-weight:900">Deshacer</button>';t.style.pointerEvents='auto';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.classList.remove('on');t.style.pointerEvents=''},4200)}
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cf'){let u=$('curl').value.trim(),k=$('ckey').value.trim();if(u.startsWith('ippo:'))try{const o=unb64(u.slice(5));if(Array.isArray(o))[u,k]=o;else{u=o.u;k=o.k;listas(o.m);if(o.b&&!get('book',{}).t)set('book',{...get('book',{}),t:o.b})}}catch(x){return toast('Ese código no es válido')}if(!/^https:\/\//.test(u)||!k)return toast('Falta la dirección o la llave');S.connect(u,k)}
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cf'){let u=$('curl').value.trim(),k=$('ckey').value.trim();if(u.startsWith('ippo:'))try{const o=unb64(u.slice(5));if(Array.isArray(o))[u,k]=o;else{u=o.u;k=o.k;listas(o.m);if(o.b&&!get('book',{}).t)set('book',{...get('book',{}),t:o.b})}}catch(x){return toast('Ese código no es válido')}if(!/^https:\/\//.test(u)||!k)return toast('Falta la dirección o la clave');if(!SOLA())set('instalar',true);S.connect(u,k)}
  if(e.target.id==='mf'){const n=$('mn').value.trim(),id=($('mu').value.match(/playlist[/:]([A-Za-z0-9]{22})/)||[])[1];if(!n||!id)return toast('Falta el nombre o el enlace de la lista');set('musica',[...musica(),[n,id]].slice(-12));musicSheet()}
  if(e.target.id==='lf'){const n=$('ln').value.trim(),u=$('lu').value.trim();if(!n||!/^https?:\/\//.test(u))return toast('Falta el nombre o el enlace');set('links',[...get('links',[]),['⭐',n,u]].slice(-9));links()}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='ptxt')plan();if(t.id==='best')t._dirty=true;if(t.dataset.prev)$('tags').innerHTML=parse(t.value).map(o=>`<b>${{compras:'🛒',pagos:'💳',quehaceres:'🧹'}[o.l]} ${esc(o.t)}${o.x!=null?' · S/ '+o.x:''}${o.f&&o.f!==TODAY?' · '+when(o.f):''}</b>`).join('')});
@@ -332,7 +348,8 @@ setInterval(()=>{if(!document.hidden)weather()},9e5);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.today()!==TODAY&&!T)location.reload();else{clk();if(view==='inicio')render()}}});
 const saved=get('timer',null);if(saved&&saved.d===TODAY&&hab(saved.id)){T={id:saved.id,end:saved.end,total:saved.total,left:0};if(saved.end>Date.now())timerSheet();else{T.end=0;report()}}
 else if(location.search.includes('compartida')){window.history.replaceState(null,'',location.pathname);shared()}
-else if(mio())connForm();
+else if(mio());
+else if(get('instalar',false)&&!SOLA()){set('instalar',false);set('guia',true);instalar()}
 else if(!get('guia',false)){set('guia',true);guide()}
 /* versión nueva: entra sola cuando no estás a mitad de algo */
 if('serviceWorker'in navigator&&navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{const go=()=>!T&&$('veil').hidden&&$('koyomi').hidden&&!document.activeElement?.matches('input,textarea')?location.reload():setTimeout(go,5000);go()});

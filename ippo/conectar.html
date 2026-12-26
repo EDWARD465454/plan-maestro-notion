@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Actualizando Ippo</title>
+<body style="display:grid;place-items:center;height:90vh;font:20px serif;background:#e9eef0;color:#2f5d8a"><p id="m">Actualizando Ippo…</p><script>
+(async()=>{try{const r=await fetch('sw.js?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+for(const g of await navigator.serviceWorker.getRegistrations())if(g.scope.includes('/ippo/'))await g.unregister();
+for(const k of await caches.keys())if(k.startsWith('ippo-'))await caches.delete(k);
+await fetch('./',{cache:'reload'});location.replace('./?v='+Date.now()+location.hash)}catch(e){document.getElementById('m').textContent='Sin internet. Vuelve a abrir este enlace.'}})()
+</script></body></html>
