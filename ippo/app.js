@@ -220,7 +220,13 @@ function mio(){const h=location.hash;if(!h.startsWith('#mio='))return false;wind
  if(/^https:\/\/[\w.-]+\.workers\.dev$/.test(o.u))set('puente',o.u);
  if(o.q){sheet('<h2>Aquí no está tu conexión</h2><p class="t">Abre este enlace en el Chrome de tu laptop, donde ya usabas tu página de hábitos.</p><button class="ghost" data-a="con">Escribir la llave a mano</button>');return true}
  if(o.u&&o.k){par=[o.u,o.k];if(SOLA())return S.connect(...par),true;sheet('<h2>Conectar este equipo</h2><p class="t">Todo lo que marques aquí se guardará en tu Notion.</p><button class="big" data-a="unir">🔗 Conectar</button>');return true}
+ if(o.u&&o.c){parear(o);return true}
  connForm();return true}
+/* enlace temporal: el puente cambia el pase (vence solo) por la conexión de este equipo */
+async function parear(o){sheet('<h2>Conectando…</h2><p class="t">Un momento.</p>');
+ try{const r=await fetch(o.u+'/parear',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c:o.c})}),j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.key){sheet(`<h2>${r.status===410?'El enlace ya venció':'No se pudo conectar'}</h2><p class="t">Pídeme uno nuevo en el chat.</p>`);return}
+  set('instalar',true);S.connect(o.u,j.key)}catch(e){par=o;sheet('<h2>Sin internet</h2><p class="t">Revisa tu conexión y toca otra vez.</p><button class="big" data-a="reparear">Reintentar</button>')}}
 async function qrSheet(){if(!window.qrcode)await new Promise((ok,no)=>{const e=document.createElement('script');e.src='qr.js';e.onload=ok;e.onerror=no;document.head.append(e)}).catch(()=>{});if(!window.qrcode)return toast('No pude crear el QR');
  const q=qrcode(0,'L');q.addData(new URL('conectar.html',location.href.split('#')[0]).href+'#mio='+url64({u:S.url,k:S.key,m:musica()}));q.make();
  sheet(`<h2>Escanéame</h2><div style="background:#fff;border-radius:20px;padding:6px;width:min(100%,46dvh);margin:0 auto">${q.createSvgTag({cellSize:4,margin:16,scalable:true})}</div><p class="t">Abre la <b>cámara</b> de tu celular o iPad y apúntala aquí.<br>Es tu llave: no compartas esta imagen.</p>`)}
@@ -318,7 +324,7 @@ document.addEventListener('click',e=>{if(e.target.id==='veil')return close();if(
  links(){links()},musica(){musicSheet()},nuevalista(){sheet('<h2>Nueva lista</h2><p class="t">En Spotify: ⋮ → Compartir → Copiar enlace.</p><form class="set" id="mf"><input id="mn" placeholder="Nombre" maxlength="24"><input id="mu" type="url" placeholder="https://open.spotify.com/playlist/…"><button class="big" style="display:block;text-align:center">Añadir</button></form>')},nuevo(){sheet('<h2>Nuevo acceso</h2><form class="set" id="lf"><input id="ln" placeholder="Nombre" maxlength="14"><input id="lu" type="url" placeholder="https://…"><button class="big" style="display:block;text-align:center">Añadir</button></form>')},
  isla(){place=(place+1)%PLACES.length;set('isla',place);tone(560,.15);sceneNow()},
  ajustes(){settings()},guia(){guide()},cierra(){close()},con(){connForm()},
- instalar(){instalar()},qr(){qrSheet()},unir(){if(par){set('instalar',true);S.connect(...par)}},
+ instalar(){instalar()},qr(){qrSheet()},reparear(){parear(par)},unir(){if(par){set('instalar',true);S.connect(...par)}},
  puente(){sheet(`<h2>Actualizar tu puente</h2><div class="gd"><p><i>1</i>Copia el código nuevo.</p><p><i>2</i>En Cloudflare abre tu Worker → Edit code.</p><p><i>3</i>Borra todo, pega y toca Deploy.</p></div><button class="big" data-a="copiapuente">📋 Copiar código nuevo</button><a class="ghost" style="display:grid;place-content:center;color:inherit;text-decoration:none" href="https://dash.cloudflare.com" target="_blank" rel="noopener">Abrir Cloudflare ↗</a>`)},
  copiapuente(){const g=fetch('worker.txt').then(r=>{if(!r.ok)throw 0;return r.text()});(window.ClipboardItem&&navigator.clipboard?.write?navigator.clipboard.write([new ClipboardItem({'text/plain':g.then(x=>new Blob([x],{type:'text/plain'}))})]):g.then(x=>navigator.clipboard.writeText(x))).then(()=>{t.textContent='Copiado ✓'}).catch(()=>window.open('worker.txt','_blank'))},
  codigo(){navigator.clipboard?.writeText('ippo:'+b64({u:S.url,k:S.key,m:musica(),b:get('book',{}).t||''})).then(()=>toast('Copiado. Es tu llave: no lo compartas')).catch(()=>toast('No pude copiar'))}};
