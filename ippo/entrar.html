@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Conectar Ippo</title>
+<style>:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:18px;padding:28px;text-align:center;background:#f5f3ee;color:#1f2740;font:500 18px/1.45 system-ui,sans-serif}h1{margin:0;font:700 28px/1.2 serif}p{margin:0;max-width:30ch}button{border:0;border-radius:16px;min-height:58px;padding:0 34px;background:#b83f33;color:#fff;font:700 19px system-ui,sans-serif}small{opacity:.6}[hidden]{display:none}@media(prefers-color-scheme:dark){body{background:#141a2b;color:#f1eee6}}</style>
+<body><h1 id="h">Conectando…</h1><p id="p">Espera unos segundos.</p><button id="b" hidden></button><small id="c"></small>
+<script>
+// Conecta este equipo por sí sola, sin depender de la app guardada. Si algo falla, dice en qué paso.
+const $=id=>document.getElementById(id);
+const show=(h,p,code,label,fn)=>{$('h').textContent=h;$('p').textContent=p;$('c').textContent=code||'';$('b').hidden=!label;$('b').textContent=label||'';$('b').onclick=fn};
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+let o=null;
+try{o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(5).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch(e){}
+async function clean(){try{for(const g of await navigator.serviceWorker.getRegistrations())if(g.scope.includes('/ippo/'))await g.unregister();for(const k of await caches.keys())if(k.startsWith('ippo-'))await caches.delete(k)}catch(e){}}
+async function open_(){show('Abriendo Ippo…','','');await clean();try{await Promise.all(['./','app.js','sync.js','scene.js'].map(f=>fetch(f,{cache:'reload'})))}catch(e){}location.replace('./?v='+Date.now())}
+async function run(){
+ if(!o||!/^https:\/\/[\w.-]+\.workers\.dev$/.test(o.u)||!o.c)return show('Faltó una parte del enlace','Manda una captura de esta pantalla al chat.','Paso 1');
+ show('Conectando…','Espera unos segundos.','');
+ let r,j;try{r=await fetch(o.u+'/parear',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c:o.c})});j=await r.json().catch(()=>({}))}catch(e){return show('No hubo respuesta','Revisa tu internet y toca otra vez.','Paso 2 · '+e.message,'Reintentar',run)}
+ if(!r.ok||!j.key)return show(r.status===410?'El enlace ya venció':'No se pudo conectar','Manda una captura de esta pantalla al chat.','Paso 2 · '+r.status);
+ let s;try{s=await fetch(o.u+'/state?today='+new Date().toLocaleDateString('en-CA'),{headers:{'x-key':j.key}})}catch(e){return show('No hubo respuesta','Toca otra vez.','Paso 3 · '+e.message,'Reintentar',run)}
+ if(!s.ok)return show('Notion no respondió','Espera un minuto y toca otra vez.','Paso 3 · '+s.status,'Reintentar',run);
+ try{
+  if(read('plan-maestro-puente',{})?.key!==j.key)for(const k of['ippo-estado','ippo-maqueta'])localStorage.removeItem(k);
+  localStorage.setItem('plan-maestro-puente',JSON.stringify({url:o.u,key:j.key}));localStorage.setItem('ippo3-instalar','3');localStorage.setItem('ippo3-guia','true');localStorage.removeItem('ippo3-timer');
+  const have=read('ippo3-musica',[]),ids=have.map(x=>x[1]);localStorage.setItem('ippo3-musica',JSON.stringify([...have,...(o.m||[]).filter(x=>!ids.includes(x[1]))].slice(0,12)));
+ }catch(e){}
+ if(read('plan-maestro-puente',{})?.key!==j.key)return show('Este navegador no guarda datos','Abre el enlace en Chrome, sin modo incógnito.','Paso 4');
+ history.replaceState(null,'',location.pathname);
+ show('Conectado ✓','Tu Notion respondió bien. Ahora instala la app.','','Continuar',open_);
+}
+run();
+</script></body></html>
