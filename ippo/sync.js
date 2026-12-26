@@ -63,13 +63,13 @@ async function flush(){if(!cfg||busy||!navigator.onLine||!queue.some(canSend))re
 
 /* Mi día: cada actividad se reconoce por su clave; lo pendiente de enviar manda sobre lo de Notion */
 const fromRow=r=>({clave:r.Clave,n:r.Actividad,tipo:r['De dónde sale'],f:r['date:Cuándo:start']||null,min:r.Minutos??null,hecho:r.Hecho==='__YES__'});
-function putDia(L){const m=new Map((state.d||[]).map(i=>[i.clave,i]));for(const i of L)m.set(i.clave,{...i});state.d=[...m.values()].slice(-400);save()}
+function putDia(L){const m=new Map((state.d||[]).map(i=>[i.clave,i]));for(const i of L)m.set(i.clave,{...i});state.d=[...m.values()].slice(-700);save()}
 const dias=()=>{const m=new Map((state.d||[]).map(i=>[i.clave,i]));for(const o of queue)if(o.type==='dia')for(const i of Object.values(o.items))m.set(i.clave,i);return[...m.values()]};
 function saveDia(L){if(!L.length)return;if(!cfg){putDia(L);emit();return}
  const o=queue.find(o=>o.type==='dia'&&!o.sending),items=Object.fromEntries(L.map(i=>[i.clave,{...i}]));if(o)Object.assign(o.items,items);else queue.push({type:'dia',items});save();emit();flush()}
-async function pullDia(c){if(!cfg)return false;const j=await call('/dia?dia='+c).catch(()=>null);if(!j)return false;
+async function pullDia(c,n=2){if(!cfg)return false;const j=await call('/dia?dia='+c+'&n='+n).catch(()=>null);if(!j)return false;
  /* lo que ya no está en Notion para esos días también se va de aquí */
- const lo=add(c,-1),hi=add(c,1),got=j.d.map(fromRow).filter(i=>i.clave),ks=new Set(got.map(i=>i.clave));state.d=(state.d||[]).filter(i=>i.f&&i.tipo!=='🧭 Horario base'&&(i.f.slice(0,10)<lo||i.f.slice(0,10)>hi)&&!ks.has(i.clave));putDia(got);
+ const lo=add(c,1-n),hi=add(c,n-1),got=j.d.map(fromRow).filter(i=>i.clave),ks=new Set(got.map(i=>i.clave));state.d=(state.d||[]).filter(i=>i.f&&i.tipo!=='🧭 Horario base'&&(i.f.slice(0,10)<lo||i.f.slice(0,10)>hi)&&!ks.has(i.clave));putDia(got);
  const was=state.v3;state.v3=true;save();if(!was)setTimeout(flush,50);return true}
 
 let pulling=false,diaOk='';
@@ -104,7 +104,7 @@ window.ippoSync={
  addPay(name,amount,date){create('p',{Pago:name,...(amount!=null?{Monto:amount}:{}),Pagado:'__NO__',...(date?{'date:Fecha límite:start':date}:{})})},
  addClass(name,course,date){create('c',{Clase:name,Curso:course,Vista:'__NO__','date:Fecha:start':date})},
  setClass(id,props){update('c',id,props)},
- dias,saveDia,get diaOk(){return!cfg||diaOk===today()},async loadDia(c){if(await pullDia(c))emit()},
+ dias,saveDia,get diaOk(){return!cfg||diaOk===today()},async loadDia(c,n){if(await pullDia(c,n))emit()},
  habitOn(id,on,date){const c=COL[id];if(!c)return;const p={[c]:on?'__YES__':'__NO__'};if(id==='libro')p['📖 Leer']=p[c];push({type:'update',table:'h',id:'hoy',date,props:p})},
  /* una línea en la página de hoy (o de la sesión) */
  note(text,id='hoy'){push({type:'note',id,date:today(),text})},

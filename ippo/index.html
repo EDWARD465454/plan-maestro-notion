@@ -207,8 +207,14 @@ button.now{width:100%;text-align:left;color:inherit}.now img{width:72px;height:7
 .di.pop .ck{animation:stamp .45s cubic-bezier(.3,1.6,.5,1)}.di.pop .nm b{text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 55%/100% 1.5px no-repeat;animation:tacha .4s ease-out}@keyframes tacha{from{background-size:0 1.5px}}
 .dial .fg{transition:stroke .4s}#sheet.over .dial .bg{stroke:var(--ok);animation:late 2.4s ease-in-out infinite}#sheet.over .clock{color:var(--ok)}@keyframes late{50%{opacity:.45}}
 #sheet:has(.lug) .dial{width:min(100%,27dvh)}.stp>button{transition:scale .15s}.stp>button:active{scale:.9}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* portada: sale el sol y se abre; no bloquea los toques */
+#portada{position:fixed;inset:0;z-index:30;background:linear-gradient(#24365f,#3b5688 60%,#f0b48a);display:grid;place-content:center;justify-items:center;color:#fffdf8;pointer-events:none;animation:sube .5s 1s cubic-bezier(.6,0,.3,1) forwards}#portada i{grid-area:1/1;width:230px;height:230px;border-radius:50%;background:linear-gradient(#ee5a45,#d3402f);animation:sol .7s cubic-bezier(.2,.9,.25,1) backwards}#portada img{grid-area:1/1;width:172px;margin-top:62px;animation:sol .7s .12s cubic-bezier(.3,1.4,.5,1) backwards}#portada b{font:800 50px/1.2 "Shippori Mincho B1",serif;margin-top:22px}#portada span{font-weight:700;opacity:.85}@keyframes sol{from{transform:translateY(70px) scale(.86);opacity:0}}@keyframes sube{to{transform:translateY(-101%);visibility:hidden}}
+.ley{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:center;font-size:11px;font-weight:700;color:#8a7a58;margin:0}.ley span{display:flex;align-items:center;gap:4px}.ley u{width:7px;height:7px;border-radius:50%;background:var(--k)}.ley .hb{border-radius:3px;background:#3f7d5566}
+.grid button:not(.sel){background:color-mix(in srgb,#3f7d55 var(--h,0%),transparent)}
+.card,.di,.note,.h{transition:scale .16s}.di:active,.h:active,.chips button:active{scale:.98}.di.drag:active{scale:none}
+@media(prefers-reduced-motion:reduce){#portada{display:none}*{animation:none!important;transition:none!important}}
 </style></head><body data-view="inicio">
+<div id="portada" aria-hidden="true"><i></i><img src="img/icon-gato.webp" alt=""><b>一歩</b><span>Un paso a la vez</span></div>
 <main>
 <section class="s" id="inicio"><div id="card">
  <div id="top"><div><div id="temp">–°</div><div id="wx"></div></div><button class="tool" data-a="links" aria-label="Accesos directos">🔗</button><button class="tool" id="gear" data-a="ajustes" aria-label="Ajustes y conexión">⚙</button><span class="lf"></span></div>
@@ -239,4 +245,4 @@ button.now{width:100%;text-align:left;color:inherit}.now img{width:72px;height:7
 <div id="koyomi" hidden></div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script src="sync.js?v=7d657aa3"></script><script src="app.js?v=7d657aa3"></script><script src="scene.js?v=7d657aa3"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>
+<script src="sync.js?v=246225ae"></script><script src="app.js?v=246225ae"></script><script src="scene.js?v=246225ae"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>

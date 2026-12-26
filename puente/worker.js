@@ -75,8 +75,8 @@ async function cursos() {
 }
 // Mi día: tres días seguidos y el horario base de los hábitos
 const BASE = '🧭 Horario base', mover = (dia, n) => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const dia = centro => query('d', { or: [
-  { and: [{ property: 'Cuándo', date: { on_or_after: mover(centro, -2) } }, { property: 'Cuándo', date: { on_or_before: mover(centro, 2) } }] },
+const dia = (centro, n = 2) => query('d', { or: [
+  { and: [{ property: 'Cuándo', date: { on_or_after: mover(centro, -n) } }, { property: 'Cuándo', date: { on_or_before: mover(centro, n) } }] },
   { property: 'De dónde sale', select: { equals: BASE } },
 ] });
 // crea o actualiza cada actividad por su clave: repetir el envío no la duplica
@@ -187,7 +187,7 @@ export default {
       if (req.method === 'GET' && url.pathname === '/dia') {
         const centro = url.searchParams.get('dia') || '';
         if (!/^\d{4}-\d\d-\d\d$/.test(centro)) return send({ error: 'Falta la fecha' }, 400);
-        return send({ d: await dia(centro) });
+        return send({ d: await dia(centro, Math.min(21, Math.max(2, +url.searchParams.get('n') || 2))) });
       }
       if (req.method === 'POST' && url.pathname === '/foto') {
         const id = url.searchParams.get('page');
