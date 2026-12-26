@@ -7,6 +7,9 @@ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.ge
 const add=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
 const addMonth=s=>{const d=new Date(s+'T12:00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
 const today=()=>iso(new Date());
+/* Notion puede devolver la hora en UTC (las 20:00 de Lima ya son «mañana»): todo se pasa a la hora de este equipo */
+const p2=n=>String(n).padStart(2,'0'),local=f=>{if(!f||f.length<=10||!/(Z|[+-]\d\d:\d\d)$/.test(f))return f;const d=new Date(f),o=-d.getTimezoneOffset(),a=Math.abs(o);return`${iso(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}:00${o<0?'-':'+'}${p2(a/60|0)}:${p2(a%60)}`};
+const aqui=l=>(l||[]).map(r=>{const x={...r};for(const k in x)if(k.startsWith('date:')&&k.endsWith(':start'))x[k]=local(x[k]);return x});
 const COL={gym:'🏋️ Gym',ingles:'🗣️ Inglés',japones:'🇯🇵 Japonés',gestion:'📈 Informarme',libro:'📕 Libro',agua:'💧 Agua',musica:'🎹 Piano',pintar:'🎨 Pintar',espiritu:'🙏 Espíritu'};
 const MOOD={Genial:'😄 Genial',Bien:'🙂 Bien',Regular:'😐 Regular','Difícil':'😮‍💨 Difícil'};
 let cfg=read(CFG,null);
@@ -62,7 +65,7 @@ async function flush(){if(!cfg||busy||!navigator.onLine||!queue.some(canSend))re
  busy=false;emit();if(status==='ok')pull()}
 
 /* Mi día: cada actividad se reconoce por su clave; lo pendiente de enviar manda sobre lo de Notion */
-const fromRow=r=>({clave:r.Clave,n:r.Actividad,tipo:r['De dónde sale'],f:r['date:Cuándo:start']||null,min:r.Minutos??null,hecho:r.Hecho==='__YES__'});
+const fromRow=r=>({clave:r.Clave,n:r.Actividad,tipo:r['De dónde sale'],f:local(r['date:Cuándo:start'])||null,min:r.Minutos??null,hecho:r.Hecho==='__YES__'});
 function putDia(L){const m=new Map((state.d||[]).map(i=>[i.clave,i]));for(const i of L)m.set(i.clave,{...i});state.d=[...m.values()].slice(-700);save()}
 const dias=()=>{const m=new Map((state.d||[]).map(i=>[i.clave,i]));for(const o of queue)if(o.type==='dia')for(const i of Object.values(o.items))m.set(i.clave,i);return[...m.values()]};
 function saveDia(L){if(!L.length)return;if(!cfg){putDia(L);emit();return}
@@ -74,10 +77,10 @@ async function pullDia(c,n=2){if(!cfg)return false;const j=await call('/dia?dia=
 
 let pulling=false,diaOk='';
 async function pull(){if(!cfg||pulling)return;pulling=true;
- try{const t=today(),s=await call('/state?today='+t);state={...state,h:s.h,t:s.t,p:s.p};status='ok';save();emit();
+ try{const t=today(),s=await call('/state?today='+t);state={...state,h:aqui(s.h),t:aqui(s.t),p:aqui(s.p)};status='ok';save();emit();
   const g=await call('/gestion').catch(()=>null);if(g){state.seen=g.g;save();emit()}
   /* el puente anterior no conoce /cursos */
-  const c=await call('/cursos').catch(()=>null),was=state.v2;if(c){state.k=c.k;state.c=c.c;state.v2=true;save();emit();if(!was)setTimeout(flush,50)}
+  const c=await call('/cursos').catch(()=>null),was=state.v2;if(c){state.k=c.k;state.c=aqui(c.c);state.v2=true;save();emit();if(!was)setTimeout(flush,50)}
   if(await pullDia(t)){diaOk=t;emit()}}
  catch(e){status=e.status===401?'key':'off';emit()}
  pulling=false}
