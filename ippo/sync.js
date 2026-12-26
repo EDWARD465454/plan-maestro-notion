@@ -10,7 +10,7 @@ const today=()=>iso(new Date());
 /* Notion puede devolver la hora en UTC (las 20:00 de Lima ya son «mañana»): todo se pasa a la hora de este equipo */
 const p2=n=>String(n).padStart(2,'0'),local=f=>{if(!f||f.length<=10||!/(Z|[+-]\d\d:\d\d)$/.test(f))return f;const d=new Date(f),o=-d.getTimezoneOffset(),a=Math.abs(o);return`${iso(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}:00${o<0?'-':'+'}${p2(a/60|0)}:${p2(a%60)}`};
 const aqui=l=>(l||[]).map(r=>{const x={...r};for(const k in x)if(k.startsWith('date:')&&k.endsWith(':start'))x[k]=local(x[k]);return x});
-const COL={gym:'🏋️ Gym',ingles:'🗣️ Inglés',japones:'🇯🇵 Japonés',gestion:'📈 Informarme',libro:'📕 Libro',agua:'💧 Agua',musica:'🎹 Piano',pintar:'🎨 Pintar',espiritu:'🙏 Espíritu'};
+const COL={gym:'🏋️ Gym',ingles:'🗣️ Inglés',japones:'🇯🇵 Japonés',gestion:'📈 Informarme',libro:'📕 Libro',agua:'💧 Agua',musica:'🎹 Piano',pintar:'🎨 Pintar',espiritu:'🙏 Espíritu',sueno:'😴 Dormir'};
 const MOOD={Genial:'😄 Genial',Bien:'🙂 Bien',Regular:'😐 Regular','Difícil':'😮‍💨 Difícil'};
 let cfg=read(CFG,null);
 /* sin conectar: datos de ejemplo con la misma forma que los de Notion */
@@ -27,7 +27,7 @@ async function call(path,body){const r=await fetch(cfg.url+path,{method:body?'PO
 
 /* lo que se ve = lo de Notion + lo que aún está en la cola */
 function rows(k){const list=(state[k]||[]).map(r=>({...r}));
- for(const op of queue){if(op.table!==k||op.type==='note'||op.type==='dia')continue;if(op.type==='create')list.push({url:op.tmp,...op.props});else{const r=list.find(x=>x.url===op.id||(op.id==='hoy'&&(x['date:Fecha:start']||'').startsWith(op.date)));if(r)Object.assign(r,op.props);else if(op.id==='hoy')list.push({url:'hoy','date:Fecha:start':op.date,...op.props})}}
+ for(const op of queue){if(op.table!==k||op.type==='note'||op.type==='dia'||op.type==='log')continue;if(op.type==='create')list.push({url:op.tmp,...op.props});else{const r=list.find(x=>x.url===op.id||(op.id==='hoy'&&(x['date:Fecha:start']||'').startsWith(op.date)));if(r)Object.assign(r,op.props);else if(op.id==='hoy')list.push({url:'hoy','date:Fecha:start':op.date,...op.props})}}
  return list}
 const habitRow=(d=today())=>rows('h').find(r=>(r['date:Fecha:start']||'').startsWith(d));
 
@@ -44,13 +44,14 @@ function push(op){
 
 /* sesiones y notas necesitan el puente nuevo: si aún es el anterior, esperan aquí sin perderse */
 const needsNew=o=>o.type==='note'||o.table==='c';
-const canSend=o=>!(needsNew(o)&&!state.v2)&&!(o.type==='dia'&&!state.v3)&&!String(o.id||'').startsWith('tmp-');
+const canSend=o=>!(needsNew(o)&&!state.v2)&&!(o.type==='dia'&&!state.v3)&&!(o.type==='log'&&!state.v4)&&!String(o.id||'').startsWith('tmp-');
 const rowOf=async date=>{const s=await call('/state?today='+date),id=(s.h.find(r=>(r['date:Fecha:start']||'').startsWith(date))||{}).url;if(!id)throw new Error('No encontré la fila del día');return id};
 async function flush(){if(!cfg||busy||!navigator.onLine||!queue.some(canSend))return;busy=true;let op;
  const drop=()=>{queue.splice(queue.indexOf(op),1);save()};
  try{while(op=queue.find(canSend)){op.sending=true;
   if(op.type==='note'){try{await call('/nota',{page_id:op.id==='hoy'?await rowOf(op.date):op.id,text:op.text})}catch(e){if(e.status===400||e.status===403){drop();continue}throw e}}
   else if(op.type==='dia'){const L=Object.values(op.items);for(let i=0;i<L.length;i+=12){try{await call('/dia',{items:L.slice(i,i+12)})}catch(e){if(e.status!==400)throw e}}putDia(L)}
+  else if(op.type==='log'){op.tried=true;save();try{await call('/bitacora',{...op.data,texto:op.texto,envio:op.envio})}catch(e){if(e.status!==400)throw e}}
   else if(op.type==='create'){
    /* si un intento anterior llegó a Notion, no se crea dos veces */
    let id=null;if(op.tried){const j=op.kind==='g'?await call('/gestion'):op.kind==='c'?await call('/cursos'):await call('/state?today='+today());const l=j[op.kind]||[];const title={t:'Qué',p:'Pago',g:'Periódico',c:'Clase'}[op.kind],date=op.kind==='p'?'date:Fecha límite:start':'date:Fecha:start';id=l.find(r=>r[title]===op.props[title]&&(r[date]||'').slice(0,10)===(op.props[date]||'').slice(0,10))?.url}
@@ -75,13 +76,18 @@ async function pullDia(c,n=2){if(!cfg)return false;const j=await call('/dia?dia=
  const lo=add(c,1-n),hi=add(c,n-1),got=j.d.map(fromRow).filter(i=>i.clave),ks=new Set(got.map(i=>i.clave));state.d=(state.d||[]).filter(i=>i.f&&i.tipo!=='🧭 Horario base'&&(i.f.slice(0,10)<lo||i.f.slice(0,10)>hi)&&!ks.has(i.clave));putDia(got);
  const was=state.v3;state.v3=true;save();if(!was)setTimeout(flush,50);return true}
 
+/* Bitácora: una fila por actividad y día; la voz se junta y Claude la ordena después en Notion */
+function log(data,texto=''){if(!cfg)return;const o=queue.find(o=>o.type==='log'&&o.data.clave===data.clave&&!o.tried);
+ if(o){Object.assign(o.data,data);if(texto)o.texto=[o.texto,texto].filter(Boolean).join('\n')}else queue.push({type:'log',data,texto,envio:tmp()});save();emit();flush()}
+
 let pulling=false,diaOk='';
 async function pull(){if(!cfg||pulling)return;pulling=true;
  try{const t=today(),s=await call('/state?today='+t);state={...state,h:aqui(s.h),t:aqui(s.t),p:aqui(s.p)};status='ok';save();emit();
   const g=await call('/gestion').catch(()=>null);if(g){state.seen=g.g;save();emit()}
   /* el puente anterior no conoce /cursos */
   const c=await call('/cursos').catch(()=>null),was=state.v2;if(c){state.k=c.k;state.c=aqui(c.c);state.v2=true;save();emit();if(!was)setTimeout(flush,50)}
-  if(await pullDia(t)){diaOk=t;emit()}}
+  if(await pullDia(t)){diaOk=t;emit()}
+  const b=await call('/bitacora').catch(()=>null),w4=state.v4;if(b){state.b=b.b;state.v4=true;save();emit();if(!w4)setTimeout(flush,50)}}
  catch(e){status=e.status===401?'key':'off';emit()}
  pulling=false}
 async function history(){if(!cfg)return;try{const j=await call('/racha?today='+today());state.hist=j.h;save();emit()}catch(e){}}
@@ -114,6 +120,8 @@ window.ippoSync={
  async photo(blob,id='hoy'){if(!cfg)throw new Error('Conecta tu Notion');if(!state.v2)throw new Error('Falta actualizar tu puente');
   if(id==='hoy')id=await rowOf(today());if(id.startsWith('tmp-'))throw new Error('Espera a que la sesión se guarde');
   const r=await fetch(cfg.url+'/foto?page='+encodeURIComponent(id),{method:'POST',headers:{'content-type':blob.type,'x-key':cfg.key},body:blob});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'No se pudo subir')},
+ log,logs:()=>state.b||[],
+ async logPhoto(blob,data){if(!cfg)throw new Error('Conecta tu Notion');if(!navigator.onLine)throw new Error('Sin internet');const{id}=await call('/bitacora',data);return this.photo(blob,id)},
  /* fuentes de Informarme: cada «Visto» es una fila en la base Periódicos */
  seen:()=>rows('seen').filter(r=>(r['date:Fecha:start']||'').startsWith(today())&&r['Leído']==='__YES__'),
  logSource(s){const old=rows('seen').find(r=>(r['date:Fecha:start']||'').startsWith(today())&&r['Periódico']===s.n);

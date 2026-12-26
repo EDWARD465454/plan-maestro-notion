@@ -8,6 +8,7 @@ const DS = {
   g: '44136afd-8685-8118-baeb-000b3cbb4106', // Periódicos
   c: '44036afd-8685-81ed-8141-000bf2f77f42', // Mis clases (sesiones de cursos)
   d: '44236afd-8685-81a8-b022-000bcd4646a1', // Mi día: todo lo de cada día en una sola lista
+  b: '44236afd-8685-8167-a211-000bb61ea385', // Bitácora: lo que cuentas y tus fotos de cada actividad
 };
 const CURSOS = '44036afd-8685-81f9-ac53-000bcbc468a9'; // Mis cursos: solo lectura
 let env_, schemas = {};
@@ -35,7 +36,7 @@ function flat(page) {
     else if (v.type === 'date') o['date:' + name + ':start'] = v.date ? v.date.start : null;
     else if (v.type === 'url') o[name] = v.url;
     else if (v.type === 'relation') o[name] = v.relation.map(x => x.id);
-    else if (v.type === 'files') { const x = v.files[0]; o[name] = x ? (x.file || x.external).url : null; }
+    else if (v.type === 'files') { const x = v.files[0]; o[name] = (x && (x.file || x.external)?.url) || null; }
   }
   return o;
 }
@@ -114,7 +115,24 @@ async function foto(req, id) {
   const r = await fetch(`https://api.notion.com/v1/file_uploads/${up.id}/send`, { method: 'POST', headers: { Authorization: 'Bearer ' + env_.NOTION_TOKEN, 'Notion-Version': '2025-09-03' }, body: form });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'Notion no aceptó la foto');
   await append(id, { object: 'block', type: 'image', image: { type: 'file_upload', file_upload: { id: up.id } } });
-  return { ok: true };
+  return { ok: true, up: up.id };
+}
+// Bitácora: una fila por día y actividad; tu voz se añade al final y Claude la ordena después
+const ORDENAR = '🎙 Por ordenar', parrafo = t => ({ object: 'block', type: 'paragraph', paragraph: { rich_text: [{ text: { content: t } }] } });
+async function bitacora(b) {
+  if (!/^\d{4}-\d\d-\d\d\|[a-z]+$/.test(b.clave || '')) return { error: 'Falta la actividad' };
+  const texto = String(b.texto || '').trim().slice(0, 15000), envio = String(b.envio || '').slice(0, 60);
+  let r = (await query('b', { property: 'Clave', rich_text: { equals: b.clave } }))[0];
+  const lista = r && r.Estado === '✨ Ordenado', p = { Actividad: b.act || null, Usé: b.usa || '', ...(lista ? {} : { Nombre: b.n || 'Actividad', Tema: b.tema || '' }), ...(b.min ? { Minutos: b.min } : {}) };
+  if (!r) {
+    const page = await notion('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: DS.b }, properties: await props('b', { ...p, Clave: b.clave, 'date:Fecha:start': b.clave.slice(0, 10), Estado: '📝 Registrado' }), children: [{ object: 'block', type: 'heading_3', heading_3: { rich_text: [{ text: { content: '🎙 Mis palabras y fotos' } }] } }] });
+    r = { url: page.id };
+  } else await notion('pages/' + r.url, 'PATCH', { properties: await props('b', p) });
+  if (texto && (!envio || r['Envío'] !== envio)) { // repetir el envío no duplica el texto
+    await notion(`blocks/${r.url}/children`, 'PATCH', { children: texto.match(/[\s\S]{1,1900}/g).map(parrafo) });
+    await notion('pages/' + r.url, 'PATCH', { properties: await props('b', { Envío: envio, Estado: ORDENAR }) });
+  }
+  return { id: r.url };
 }
 
 const making = {}; // evita crear dos veces la fila del mismo día
@@ -193,9 +211,17 @@ export default {
       }
       if (req.method === 'POST' && url.pathname === '/foto') {
         const id = url.searchParams.get('page');
-        if (!await tabla(id)) return send({ error: 'Página no permitida' }, 403);
-        const j = await foto(req, id);
+        const k = await tabla(id);
+        if (!k) return send({ error: 'Página no permitida' }, 403);
+        const { up, ...j } = await foto(req, id);
+        if (k === 'b' && up) { // en la Bitácora la última foto es también la portada de la tarjeta
+          await notion('pages/' + id, 'PATCH', { properties: { Foto: { files: [{ type: 'file_upload', name: 'foto', file_upload: { id: up } }] }, Estado: { select: { name: ORDENAR } } } }).catch(() => {});
+        }
         return send(j, j.error ? 400 : 200);
+      }
+      if (req.method === 'GET' && url.pathname === '/bitacora') {
+        const j = await notion(`data_sources/${DS.b}/query`, 'POST', { page_size: 40, sorts: [{ property: 'Fecha', direction: 'descending' }] });
+        return send({ b: j.results.map(flat).map(({ Foto, Envío, ...r }) => r) });
       }
       const body = await req.json();
       if (req.method === 'POST' && url.pathname === '/nota') { // una línea al final de la página
@@ -204,6 +230,10 @@ export default {
         if (!await tabla(body.page_id)) return send({ error: 'Página no permitida' }, 403);
         await append(body.page_id, { object: 'block', type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ text: { content: text } }] } });
         return send({ ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/bitacora') {
+        const j = await bitacora(body);
+        return send(j, j.error ? 400 : 200);
       }
       if (req.method === 'POST' && url.pathname === '/dia') {
         if (!Array.isArray(body.items)) return send({ error: 'Falta la lista' }, 400);
