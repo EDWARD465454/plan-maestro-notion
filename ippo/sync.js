@@ -24,7 +24,7 @@ async function call(path,body){const r=await fetch(cfg.url+path,{method:body?'PO
 
 /* lo que se ve = lo de Notion + lo que aún está en la cola */
 function rows(k){const list=(state[k]||[]).map(r=>({...r}));
- for(const op of queue){if(op.table!==k||op.type==='note')continue;if(op.type==='create')list.push({url:op.tmp,...op.props});else{const r=list.find(x=>x.url===op.id||(op.id==='hoy'&&(x['date:Fecha:start']||'').startsWith(op.date)));if(r)Object.assign(r,op.props);else if(op.id==='hoy')list.push({url:'hoy','date:Fecha:start':op.date,...op.props})}}
+ for(const op of queue){if(op.table!==k||op.type==='note'||op.type==='dia')continue;if(op.type==='create')list.push({url:op.tmp,...op.props});else{const r=list.find(x=>x.url===op.id||(op.id==='hoy'&&(x['date:Fecha:start']||'').startsWith(op.date)));if(r)Object.assign(r,op.props);else if(op.id==='hoy')list.push({url:'hoy','date:Fecha:start':op.date,...op.props})}}
  return list}
 const habitRow=(d=today())=>rows('h').find(r=>(r['date:Fecha:start']||'').startsWith(d));
 
@@ -41,12 +41,13 @@ function push(op){
 
 /* sesiones y notas necesitan el puente nuevo: si aún es el anterior, esperan aquí sin perderse */
 const needsNew=o=>o.type==='note'||o.table==='c';
-const canSend=o=>!(needsNew(o)&&!state.v2)&&!String(o.id||'').startsWith('tmp-');
+const canSend=o=>!(needsNew(o)&&!state.v2)&&!(o.type==='dia'&&!state.v3)&&!String(o.id||'').startsWith('tmp-');
 const rowOf=async date=>{const s=await call('/state?today='+date),id=(s.h.find(r=>(r['date:Fecha:start']||'').startsWith(date))||{}).url;if(!id)throw new Error('No encontré la fila del día');return id};
 async function flush(){if(!cfg||busy||!navigator.onLine||!queue.some(canSend))return;busy=true;let op;
  const drop=()=>{queue.splice(queue.indexOf(op),1);save()};
  try{while(op=queue.find(canSend)){op.sending=true;
   if(op.type==='note'){try{await call('/nota',{page_id:op.id==='hoy'?await rowOf(op.date):op.id,text:op.text})}catch(e){if(e.status===400||e.status===403){drop();continue}throw e}}
+  else if(op.type==='dia'){const L=Object.values(op.items);for(let i=0;i<L.length;i+=12){try{await call('/dia',{items:L.slice(i,i+12)})}catch(e){if(e.status!==400)throw e}}putDia(L)}
   else if(op.type==='create'){
    /* si un intento anterior llegó a Notion, no se crea dos veces */
    let id=null;if(op.tried){const j=op.kind==='g'?await call('/gestion'):op.kind==='c'?await call('/cursos'):await call('/state?today='+today());const l=j[op.kind]||[];const title={t:'Qué',p:'Pago',g:'Periódico',c:'Clase'}[op.kind],date=op.kind==='p'?'date:Fecha límite:start':'date:Fecha:start';id=l.find(r=>r[title]===op.props[title]&&(r[date]||'').slice(0,10)===(op.props[date]||'').slice(0,10))?.url}
@@ -60,12 +61,24 @@ async function flush(){if(!cfg||busy||!navigator.onLine||!queue.some(canSend))re
  catch(e){status=e.status===401?'key':'off';if(op)op.sending=false;save()}
  busy=false;emit();if(status==='ok')pull()}
 
-let pulling=false;
+/* Mi día: cada actividad se reconoce por su clave; lo pendiente de enviar manda sobre lo de Notion */
+const fromRow=r=>({clave:r.Clave,n:r.Actividad,tipo:r['De dónde sale'],f:r['date:Cuándo:start']||null,min:r.Minutos??null,hecho:r.Hecho==='__YES__'});
+function putDia(L){const m=new Map((state.d||[]).map(i=>[i.clave,i]));for(const i of L)m.set(i.clave,{...i});state.d=[...m.values()].slice(-400);save()}
+const dias=()=>{const m=new Map((state.d||[]).map(i=>[i.clave,i]));for(const o of queue)if(o.type==='dia')for(const i of Object.values(o.items))m.set(i.clave,i);return[...m.values()]};
+function saveDia(L){if(!L.length)return;if(!cfg){putDia(L);emit();return}
+ const o=queue.find(o=>o.type==='dia'&&!o.sending),items=Object.fromEntries(L.map(i=>[i.clave,{...i}]));if(o)Object.assign(o.items,items);else queue.push({type:'dia',items});save();emit();flush()}
+async function pullDia(c){if(!cfg)return false;const j=await call('/dia?dia='+c).catch(()=>null);if(!j)return false;
+ /* lo que ya no está en Notion para esos días también se va de aquí */
+ const lo=add(c,-1),hi=add(c,1),got=j.d.map(fromRow).filter(i=>i.clave),ks=new Set(got.map(i=>i.clave));state.d=(state.d||[]).filter(i=>i.f&&i.tipo!=='🧭 Horario base'&&(i.f.slice(0,10)<lo||i.f.slice(0,10)>hi)&&!ks.has(i.clave));putDia(got);
+ const was=state.v3;state.v3=true;save();if(!was)setTimeout(flush,50);return true}
+
+let pulling=false,diaOk='';
 async function pull(){if(!cfg||pulling)return;pulling=true;
  try{const t=today(),s=await call('/state?today='+t);state={...state,h:s.h,t:s.t,p:s.p};status='ok';save();emit();
   const g=await call('/gestion').catch(()=>null);if(g){state.seen=g.g;save();emit()}
   /* el puente anterior no conoce /cursos */
-  const c=await call('/cursos').catch(()=>null),was=state.v2;if(c){state.k=c.k;state.c=c.c;state.v2=true;save();emit();if(!was)setTimeout(flush,50)}}
+  const c=await call('/cursos').catch(()=>null),was=state.v2;if(c){state.k=c.k;state.c=c.c;state.v2=true;save();emit();if(!was)setTimeout(flush,50)}
+  if(await pullDia(t)){diaOk=t;emit()}}
  catch(e){status=e.status===401?'key':'off';emit()}
  pulling=false}
 async function history(){if(!cfg)return;try{const j=await call('/racha?today='+today());state.hist=j.h;save();emit()}catch(e){}}
@@ -87,9 +100,12 @@ window.ippoSync={
   if(table==='t'&&row['Cada semana']==='__YES__'){let d=row['date:Fecha:start']||today();do d=add(d.slice(0,10),7);while(d<=today());if(!rows('t').some(r=>r['Qué']===row['Qué']&&(r['date:Fecha:start']||'')>today()))create('t',{'Qué':row['Qué'],Tipo:row.Tipo,Hecho:'__NO__','Cada semana':'__YES__','date:Fecha:start':d})}
   if(table==='p'&&row['Cada mes']==='__YES__'&&row['date:Fecha límite:start']){const d=addMonth(row['date:Fecha límite:start'].slice(0,10));if(!rows('p').some(r=>r.Pago===row.Pago&&r['date:Fecha límite:start']===d))create('p',{Pago:row.Pago,Monto:row.Monto,Pagado:'__NO__','Cada mes':'__YES__','date:Fecha límite:start':d})}},
  addTask(name,tipo,date,weekly){create('t',{'Qué':name,Tipo:tipo,Hecho:'__NO__',...(weekly?{'Cada semana':'__YES__'}:{}),...(date?{'date:Fecha:start':date}:{})})},
+ editTask(id,props){update('t',id,props)},
  addPay(name,amount,date){create('p',{Pago:name,...(amount!=null?{Monto:amount}:{}),Pagado:'__NO__',...(date?{'date:Fecha límite:start':date}:{})})},
  addClass(name,course,date){create('c',{Clase:name,Curso:course,Vista:'__NO__','date:Fecha:start':date})},
  setClass(id,props){update('c',id,props)},
+ dias,saveDia,get diaOk(){return!cfg||diaOk===today()},async loadDia(c){if(await pullDia(c))emit()},
+ habitOn(id,on,date){const c=COL[id];if(!c)return;const p={[c]:on?'__YES__':'__NO__'};if(id==='libro')p['📖 Leer']=p[c];push({type:'update',table:'h',id:'hoy',date,props:p})},
  /* una línea en la página de hoy (o de la sesión) */
  note(text,id='hoy'){push({type:'note',id,date:today(),text})},
  async photo(blob,id='hoy'){if(!cfg)throw new Error('Conecta tu Notion');if(!state.v2)throw new Error('Falta actualizar tu puente');

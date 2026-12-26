@@ -1,6 +1,6 @@
 /* Isla viva: maqueta renderizada + gato y animales que la recorren (con oclusión por profundidad) + clima */
 {
-const $=id=>document.getElementById(id),box=$('scene'),stage=$('stage'),cv=$('life'),g=cv.getContext('2d'),fx=$('fx'),w=fx.getContext('2d'),sk=$('stars'),sg=sk.getContext('2d');
+const $=id=>document.getElementById(id),box=$('scene'),stage=$('stage'),cv=$('life'),g=cv.getContext('2d'),fx=$('fx'),w=fx.getContext('2d'),sk=$('stars'),sg=sk.getContext('2d'),gi=$('giro')||cv.parentNode.insertBefore(Object.assign(document.createElement('canvas'),{id:'giro',width:880,height:827,style:'position:absolute;inset:0;width:100%;height:100%'}),cv),gg=gi.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const N=1400,NH=Math.floor(N*.94),Q=Math.min(1,Math.max(.7,Math.min(innerWidth,820)*Math.min(devicePixelRatio||1,3)/1400)); /* tan nítido como la pantalla lo permita */
 cv.width=Math.round(N*Q);cv.height=Math.round(NH*Q);g.setTransform(Q,0,0,Q,0,0);
@@ -44,30 +44,37 @@ apu:{n:{home:[-3.7,-3.6,zl],refugio:[-3.9,-2.2,zl+.06],mirador:[-3.4,0,zl],entra
  pets:[['condor',0,0,4.6],['mariposa',-4,-1,zl],['conejo',4,-1,zr],['koi',.3,-2.4],['koi',-.4,3]]}
 };
 
+let drag=null,dragged=false,warm=0;
 let hour=12,sky='clear',key='',light='',depth=null,DW=0,DH=0;
 const timeOf=h=>h<5.5||h>=19?'noche':h<8||h>=16.75?'tarde':'dia';
 const imgs=[$('isA'),$('isB')];let front=0;
 function show(src){const n=imgs[1-front];if(imgs[front].dataset.src===src){n.dataset.src='';n.classList.remove('on');return}n.dataset.src=src;n.onload=()=>{if(n.dataset.src!==src)return;n.classList.add('on');imgs[front].classList.remove('on');front=1-front;$('wait').hidden=true};n.src=src}
-function readDepth(i){const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0);return{d:x.getImageData(0,0,c.width,c.height).data,w:c.width,h:c.height}}
+/* profundidad en un byte por punto (0 = vacío): ocupa la cuarta parte y se lee más rápido */
+function readDepth(i,sx=0,sy=0,w=i.width,h=i.height){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,sx,sy,w,h,0,0,w,h);
+ const p=x.getImageData(0,0,w,h).data,d=new Uint8Array(w*h);for(let k=0,m=3;k<d.length;k++,m+=4)if(p[m]>200)d[k]=p[m-3];return{d,w,h}}
 let restDepth=null;
 function loadDepth(k){depth=null;restDepth=null;const i=img(`img/${k}-z.webp`);i.onload=()=>{if(k!==key)return;restDepth=readDepth(i);if(!shown)useDepth(restDepth)}}
 function useDepth(z){depth=z&&z.d;if(z){DW=z.w;DH=z.h}}
 
-/* giro con el dedo: 24 vistas renderizadas por lugar */
-let ang=0,spin=0,shown=0,frames={},zs={};
-const lightR=()=>light==='noche'?'noche':'dia';
+/* giro con el dedo: 24 vistas renderizadas por lugar.
+   Las láminas se decodifican una vez, fuera del hilo principal, y la vista tiene su propio lienzo:
+   al girar solo se copia una imagen, y solo cuando cambia. */
+let ang=0,spin=0,shown=0,sheets={},zs=[],drawn='',still0=0;
+const lightR=()=>light==='noche'?'noche':'dia',moving=()=>!!(spin||drag?.on),turning=()=>moving()||performance.now()-still0<140;
 /* láminas: 2 de 12 vistas (3x4) por luz y 1 de profundidad (6x4) */
-function sheetImg(id){return frames[id]||(frames[id]=img(`img/g/${id}.webp`))}
-const frameSheet=n=>sheetImg(`${key}-${lightR()}-${n/12|0}`);
-function depthOf(n){if(zs[n])return zs[n];const i=sheetImg(`${key}-z`);if(!ready(i))return null;const w=i.width/6,h=i.height/4,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,n%6*w,(n/6|0)*h,w,h,0,0,w,h);return zs[n]={d:x.getImageData(0,0,w,h).data,w,h}}
-function preload(){sheetImg(`${key}-z`);frameSheet(1);frameSheet(13)}
-function drawView(n){const f=frameSheet(n),w=f.width/3,h=f.height/4,i=n%12;g.drawImage(f,i%3*w,(i/3|0)*h,w,h,0,0,N,NH)}
-const ready=i=>i.complete&&i.naturalWidth;
+function loadSheet(id){if(sheets[id])return;const s=sheets[id]={bmp:null};
+ fetch(`img/g/${id}.webp`).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(b=>{if(sheets[id]!==s)return b.close();s.bmp=b;if(id===key+'-z')depths(b,key)}).catch(()=>{if(sheets[id]===s)delete sheets[id]})}
+/* las 24 profundidades se preparan de una en una, sin trabar la pantalla */
+function depths(b,k,n=0){if(k!==key||n>23)return;const w=b.width/6,h=b.height/4;zs[n]=readDepth(b,n%6*w,(n/6|0)*h,w,h);setTimeout(()=>depths(b,k,n+1),16)}
+function preload(){const want=[`${key}-z`,`${key}-${lightR()}-0`,`${key}-${lightR()}-1`];for(const id in sheets)if(!want.includes(id)){sheets[id].bmp?.close();delete sheets[id]}want.forEach(loadSheet)}
+const frameOf=n=>sheets[`${key}-${lightR()}-${n/12|0}`]?.bmp;
+function drawView(n){const f=frameOf(n),w=f.width/3,h=f.height/4,i=n%12;gg.drawImage(f,i%3*w,(i/3|0)*h,w,h,0,0,gi.width,gi.height)}
 /* elige la vista más cercana que ya haya cargado */
-function view(){const n=((Math.round(ang/15)%24)+24)%24;if(n!==shown){if(!n||(ready(frameSheet(n))&&depthOf(n)))shown=n}
- const a=shown*15*Math.PI/180;rc=Math.cos(a);rs=Math.sin(a);
- useDepth(shown?depthOf(shown):restDepth);stage.classList.toggle('turned',!!shown);
- if(shown&&ready(frameSheet(shown))){drawView(shown);if(light==='tarde'){g.globalCompositeOperation='multiply';g.fillStyle='#e9b48c';g.fillRect(0,0,N,NH);g.globalCompositeOperation='destination-in';drawView(shown);g.globalCompositeOperation='source-over'}}}
+function view(){const q=((ang/15)%24+24)%24,n=Math.round(q)%24;if(n!==shown&&(!n||frameOf(n)))shown=n;
+ const a=shown*15*Math.PI/180;rc=Math.cos(a);rs=Math.sin(a);useDepth(shown?zs[shown]:restDepth);
+ const id=shown?`${key}|${light}|${shown}`:'';if(id===drawn)return;drawn=id;stage.classList.toggle('turned',!!shown);
+ gg.clearRect(0,0,gi.width,gi.height);if(!shown)return;drawView(shown);
+ if(light==='tarde'){gg.globalCompositeOperation='source-atop';gg.fillStyle='rgba(222,140,84,.3)';gg.fillRect(0,0,gi.width,gi.height);gg.globalCompositeOperation='source-over'}}
 
 /* dibujar una lámina con color de la hora y tapada por lo que esté delante */
 const TINT={dia:null,tarde:'rgba(255,140,70,.16)',noche:'rgba(20,32,90,.4)'};
@@ -75,8 +82,10 @@ const TINT={dia:null,tarde:'rgba(255,140,70,.16)',noche:'rgba(20,32,90,.4)'};
 const cache=new Map;
 function sprite(sheet,cols,i,pos,width,flip,occl=true,anchor=.728){
  if(!sheet.complete||!sheet.naturalWidth)return null;
- const s=sheet.naturalWidth/cols,size=Math.ceil(width*N),[u,v]=P(...pos),x=Math.round(u-size/2),y=Math.round(v-size*anchor),mine=toward(...pos)+.5,cut=occl&&depth;
- const id=sheet.src+i+'|'+x+'|'+y+'|'+(flip?1:0)+light+size+(cut?'|'+key+shown+'|'+mine.toFixed(2):'');
+ const s=sheet.naturalWidth/cols,size=Math.ceil(width*N),[u,v]=P(...pos),x=Math.round(u-size/2),y=Math.round(v-size*anchor),mine=toward(...pos)+.5,fast=turning(),cut=occl&&depth&&!fast;
+ /* al girar basta con saber si algo lo tapa; el recorte fino vuelve al soltar */
+ if(fast&&occl&&depth){const k=DW/N,q=((v-size*.12)*k|0)*DW+(u*k|0);if(depth[q]&&depth[q]/255*20-8>mine+.6)return null}
+ const id=sheet.src+i+(flip?1:0)+light+size+(cut?'|'+x+'|'+y+'|'+key+shown+'|'+mine.toFixed(2):'');
  let c=cache.get(id);
  if(!c){const px=Math.ceil(size*Q);
   if(cache.size>90){const old=cache.keys().next().value;c=cache.get(old);cache.delete(old)}else c=document.createElement('canvas');
@@ -86,8 +95,8 @@ function sprite(sheet,cols,i,pos,width,flip,occl=true,anchor=.728){
   if(TINT[light]){o.globalCompositeOperation='source-atop';o.fillStyle=TINT[light];o.fillRect(0,0,px,px);o.globalCompositeOperation='source-over'}
   if(cut){const d=o.getImageData(0,0,px,px),p=d.data,k=DW/N;let changed=false;
    for(let j=0;j<px;j++){const ly=y+j/Q,yy=(ly*k)|0;if(yy<0||yy>=DH)continue;const lift=Math.max(0,v-ly)/(NH*.0612)*.5;
-    for(let q=0;q<px;q++){const a=(j*px+q)*4+3;if(!p[a])continue;const xx=((x+q/Q)*k)|0;if(xx<0||xx>=DW)continue;const z=(yy*DW+xx)*4;
-     if(depth[z+3]>200&&depth[z]/255*20-8>mine+lift){p[a]=0;changed=true}}}
+    for(let q=0;q<px;q++){const a=(j*px+q)*4+3;if(!p[a])continue;const xx=((x+q/Q)*k)|0;if(xx<0||xx>=DW)continue;const z=depth[yy*DW+xx];
+     if(z&&z/255*20-8>mine+lift){p[a]=0;changed=true}}}
    if(changed)o.putImageData(d,0,0)}}
  else cache.delete(id);
  cache.set(id,c);g.drawImage(c,x,y,size,size);return[x,y,size]}
@@ -187,26 +196,30 @@ function paint(dt){g.clearRect(0,0,N,NH);if(!key)return;view();stepCat(dt);
 let W=0,H=0;
 new ResizeObserver(()=>{W=box.clientWidth;H=box.clientHeight;const s=Math.min(W*1.06,H/.8);
  stage.style.width=s+'px';stage.style.height=s*.94+'px';stage.style.left=(W-s)/2+'px';stage.style.top=(H-s*.94)/2-s*.03+'px';dirty=true;
- const k=Math.min(2,devicePixelRatio||1);sk.width=W*k;sk.height=H*k;sg.setTransform(k,0,0,k,0,0);fx.width=W*k;fx.height=H*k;w.setTransform(k,0,0,k,0,0)}).observe(box);
+ const k=Math.min(2,devicePixelRatio||1);sk.width=W*k;sk.height=H*k;sg.setTransform(k,0,0,k,0,0);const f=Math.min(1.5,k);fx.width=W*f;fx.height=H*f;w.setTransform(f,0,0,f,0,0)}).observe(box);
 let dirty=true;
-function weather(t){const busy=sky!=='clear'||hot()||light==='noche';if(!busy&&!dirty){$('flash').style.opacity=0;return}dirty=busy;w.clearRect(0,0,W,H);const k=still?0:t/1000;$('flash').style.opacity=sky==='storm'&&!still&&k%5<.12?.5:0;
+/* cada nube es la misma mancha suave, pintada una sola vez */
+const PF={};function puff(c,a){const k=c+a;if(PF[k])return PF[k];const e=document.createElement('canvas');e.width=e.height=128;const x=e.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,`rgba(${c},${a})`);q.addColorStop(1,`rgba(${c},0)`);x.fillStyle=q;x.fillRect(0,0,128,128);return PF[k]=e}
+let fl='0';function weather(t){const busy=sky!=='clear'||hot()||light==='noche';const flash=o=>{if(o!==fl)$('flash').style.opacity=fl=o};if(!busy&&!dirty){flash('0');return}dirty=busy;w.clearRect(0,0,W,H);const k=still?0:t/1000;flash(sky==='storm'&&!still&&k%5<.12?'.5':'0');
  /* las estrellas van en un lienzo DETRÁS de la isla: nunca la atraviesan */
  sg.clearRect(0,0,W,H);if(light==='noche'&&sky==='clear')for(let i=0;i<60;i++){sg.globalAlpha=.25+.6*Math.abs(Math.sin(k*.7+i));sg.fillStyle='#fff';sg.fillRect(rnd(i+70)*W,rnd(i+71)*H*.75,i%9?1.5:2.5,i%9?1.5:2.5)}sg.globalAlpha=1;
  if(sky==='rain'||sky==='storm'){w.strokeStyle=light==='noche'?'rgba(170,200,255,.55)':'rgba(80,120,190,.55)';w.lineWidth=1.3;w.beginPath();
   for(let i=0;i<170;i++){const z=.6+rnd(i+5)*.6,x=((rnd(i)*(W+80)-k*60*z)%(W+80)+W+80)%(W+80)-30,y=(rnd(i+1)*H+k*620*z)%H;w.moveTo(x,y);w.lineTo(x-3,y+14*z)}w.stroke()}
  if(sky==='snow'){w.fillStyle='rgba(255,255,255,.95)';for(let i=0;i<150;i++){const r=1+rnd(i+9)*2.2,x=(rnd(i)*W+Math.sin(k+i)*14+W)%W,y=(rnd(i+1)*H+k*(18+r*14))%H;w.beginPath();w.arc(x,y,r,0,7);w.fill()}}
- if(sky==='cloud')for(let i=0;i<7;i++){const x=((rnd(i+20)*W+k*(9+i*2))%(W+320))-160,y=H*(.26+rnd(i+22)*.16),r=Math.min(40+rnd(i+25)*40,H*.22);for(const[dx,dy,m]of[[0,0,1],[r*.8,6,.75],[-r*.8,10,.65]]){const q=w.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r*m);q.addColorStop(0,light==='noche'?'rgba(140,155,200,.55)':'rgba(255,255,255,.85)');q.addColorStop(1,'rgba(255,255,255,0)');w.fillStyle=q;w.fillRect(x+dx-r,y+dy-r,r*2,r*2)}}
+ if(sky==='cloud')for(let i=0;i<7;i++){const x=((rnd(i+20)*W+k*(9+i*2))%(W+320))-160,y=H*(.26+rnd(i+22)*.16),r=Math.min(40+rnd(i+25)*40,H*.22);for(const[dx,dy,m]of[[0,0,1],[r*.8,6,.75],[-r*.8,10,.65]]){w.drawImage(puff(light==='noche'?'140,155,200':'255,255,255',light==='noche'?.55:.85),x+dx-r*m,y+dy-r*m,r*m*2,r*m*2)}}
  if(hot()&&light!=='noche'){const q=w.createRadialGradient(W*.8,H*.26,4,W*.8,H*.26,Math.min(W*.2,H*.25));q.addColorStop(0,'rgba(255,240,170,.95)');q.addColorStop(.12,'rgba(255,200,80,.55)');q.addColorStop(1,'rgba(255,160,60,0)');w.fillStyle=q;w.fillRect(0,0,W,H);w.strokeStyle='rgba(255,255,255,.35)';w.lineWidth=2;for(let i=0;i<6;i++){const x=W*(.2+rnd(i+60)*.6),y=H*.8-((k*26+rnd(i+61)*120)%120);w.beginPath();for(let j=0;j<22;j+=4){const xx=x+Math.sin(j/4+k*3+i)*3;j?w.lineTo(xx,y-j):w.moveTo(xx,y-j)}w.stroke()}}
- if(sky==='fog')for(let i=0;i<9;i++){const x=((rnd(i)*W+k*(6+i))%(W+300))-150,y=H*(.4+rnd(i+3)*.45),r=90+rnd(i+7)*90;const q=w.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(232,237,243,.65)');q.addColorStop(1,'rgba(232,237,243,0)');w.fillStyle=q;w.fillRect(x-r,y-r,r*2,r*2)}}
+ if(sky==='fog')for(let i=0;i<9;i++){const x=((rnd(i)*W+k*(6+i))%(W+300))-150,y=H*(.4+rnd(i+3)*.45),r=90+rnd(i+7)*90;w.drawImage(puff('232,237,243',.65),x-r,y-r,r*2,r*2)}}
 
 let seen=true,last=0,follow=false;new IntersectionObserver(e=>seen=e[0].isIntersecting,{threshold:.25}).observe(box);
-function loop(t){requestAnimationFrame(loop);if(document.hidden||!seen||!key||!box.offsetParent||t-last<(spin||drag?.on?15:50))return;const dt=Math.min(100,t-last);last=t;inertia(dt);weather(t);paint(still?0:dt)}
+let wt=0;const covered=()=>['veil','koyomi'].some(i=>$(i)&&!$(i).hidden);
+function loop(t){requestAnimationFrame(loop);if(document.hidden||!seen||!key||!box.offsetParent||covered())return;const m=moving();if(t-last<(m?7:50))return;const dt=Math.min(100,t-last);last=t;
+ if(m)still0=performance.now();inertia(dt);if(t-wt>=48){wt=t;weather(t)}paint(still?0:dt)}
 
 const api=window.ippo3d={
  set(h,s,k,tp=20){const washot=hot();const moved=k!==key,was=wet()||sleepy();hour=h;temp=tp;sky=s;light=timeOf(h);
-  if(moved){key=k;cat.ride=null;ang=spin=shown=0;frames={};zs={};cat.pos=[...MAP[k].n.home];cat.node='home';cat.path=[];cat.hop=null;cat.act='sit';cat.until=cat.t+1500;makePets();loadDepth(k)}
+  if(moved){key=k;cat.ride=null;ang=spin=shown=0;zs=[];drawn='?';clearTimeout(warm);warm=setTimeout(()=>{if(key===k)preload()},1800);cat.pos=[...MAP[k].n.home];cat.node='home';cat.path=[];cat.hop=null;cat.act='sit';cat.until=cat.t+1500;makePets();loadDepth(k)}
   if(((wet()||sleepy())&&!was)||(hot()&&!washot))cat.until=0;if(was&&!wet()&&!sleepy()){cat.act='sit';cat.until=cat.t+600}
-  show(`img/${k}-${light}.webp`);if(shown)preload();const c=box.closest('#card');c.dataset.light=light;c.dataset.sky=s;weather(performance.now());paint(0)},
+  show(`img/${k}-${light}.webp`);if(shown||Object.keys(sheets).length)preload();const c=box.closest('#card');c.dataset.light=light;c.dataset.sky=s;weather(performance.now());paint(0)},
  jump(){if(cat.path.length||cat.ride)return;cat.hop=null;emote('♥');cat.act='love';cat.until=cat.t+1800;cv.animate([{translate:'0 0'},{translate:'0 -1.5%'},{translate:'0 0'}],{duration:420})},
  cheer(){if(cat.path.length||cat.ride)return;cat.act='swat';cat.until=cat.t+2500;emote('♥')},
  pet(){api.jump();if(!cat.path.length&&!cat.ride&&Math.random()<.4){cat.act=pick(['roll','groom','yawn']);cat.until=cat.t+3000}window.ippoSay(pick(['にゃー','¡Vamos, un paso!','Ronroneo…']))},
@@ -215,7 +228,7 @@ const api=window.ippo3d={
  act(a){cat.path=[];cat.hop=null;cat.act=a;cat.until=cat.t+9000},ride(){cat.path=[];cat.ride={k:0,from:[...cat.pos]}},
  zoom(v){follow=v;stage.classList.toggle('zoom',v)}
 };
-let drag=null,dragged=false;
+
 stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,a:ang,on:false,lx:e.clientX,lt:e.timeStamp,v:0};spin=0;dragged=false});
 stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;
  if(!drag.on){if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(e.clientY-drag.y))return;drag.on=dragged=true;stage.setPointerCapture(e.pointerId);preload()}

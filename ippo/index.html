@@ -95,8 +95,8 @@ nav{gap:0;padding-inline:2px}nav button{max-width:104px;min-width:0;padding:0;fo
 #float{position:absolute;inset:0;animation:float 6s ease-in-out infinite}
 #float::before{content:"";position:absolute;left:14%;right:14%;top:85%;height:13%;background:radial-gradient(closest-side,#141c3c47,transparent);z-index:-1}
 .isle{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s}.isle.on{opacity:1}
-[data-sky=rain] .isle,[data-sky=storm] .isle{filter:saturate(.7) brightness(.86)}[data-sky=fog] .isle{filter:saturate(.7) brightness(1.03)}[data-sky=snow] .isle{filter:saturate(.75) brightness(1.06)}
-#life{position:absolute;inset:0;width:100%;height:100%}#fx,#stars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[data-sky=rain] :is(.isle,#giro),[data-sky=storm] :is(.isle,#giro){filter:saturate(.7) brightness(.86)}[data-sky=fog] :is(.isle,#giro){filter:saturate(.7) brightness(1.03)}[data-sky=snow] :is(.isle,#giro){filter:saturate(.75) brightness(1.06)}
+#giro,#life{position:absolute;inset:0;width:100%;height:100%}#fx,#stars{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#wait{position:absolute;inset:0;display:grid;place-content:center}
 #say{position:absolute;bottom:4px;left:50%;translate:-50%;white-space:nowrap;background:#fffdf8;color:#1f2740;border-radius:20px;padding:5px 14px;font-weight:700;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}#say.on{opacity:1}
 #place{position:absolute;left:0;bottom:0;z-index:2;background:#ffffffd9;color:#1f2740;border-radius:18px;min-height:38px;padding:0 14px;font-weight:700;font-size:13px}
@@ -182,6 +182,23 @@ nav{padding-top:6px}nav button{letter-spacing:0;border-radius:12px;min-height:52
 nav button[aria-current]{background:none;color:var(--aka);box-shadow:inset 0 2px 0 var(--aka);border-radius:0}
 @media(max-width:400px){nav button{font-size:10.5px;letter-spacing:-.02em}}
 @media(min-width:700px){#sheet{border-radius:24px}.h b{font-size:18px}}
+/* inicio: tarjeta de lo que sigue */
+button.now{width:100%;text-align:left;color:inherit}.now img{width:72px;height:72px;object-fit:contain;flex:none;margin:-6px -4px}.now span{flex:1;min-width:0}.now span small{display:block;font-size:13px}.now span b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.now u{text-decoration:none;font-weight:700;font-size:13px;color:var(--ai);flex:none;align-self:center;padding:8px 0}
+/* Mi día */
+#veil{z-index:13}.paper.dia{grid-template-rows:auto auto minmax(0,1fr) auto;gap:9px;padding:10px 10px 12px;height:calc(100dvh - 76px - env(safe-area-inset-top));max-height:900px;overflow:hidden}
+.dh{display:flex;align-items:center;text-align:center}.dh div{flex:1}.dh b{display:block;font:800 24px/1.15 "Shippori Mincho B1",serif}.dh div small{color:#6b5b3c;font-size:13px;font-weight:700}.dh button{width:66px;min-height:46px;font-size:24px;line-height:1;color:#2f5478}.dh button small{display:block;font-size:11px;font-weight:700}
+.dia .prog{background:#e6dcc4}#dlist{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:2px}
+.di{display:flex;align-items:center;flex:1 0 50px;max-height:64px;background:#fff;border:1px solid #e6dcc4;border-left:4px solid var(--c);border-radius:12px;transition:transform .16s,opacity .2s}.di.drag{transition:none;z-index:2;position:relative;box-shadow:0 12px 24px -10px #0007}
+.di .gr{width:34px;align-self:stretch;color:#b5a888;font-size:18px;touch-action:none;cursor:grab;flex:none}.di .ho{width:56px;flex:none;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.1;align-self:stretch}.di small{display:block;font-size:11px;font-weight:500;color:#6b5b3c}
+.di .nm{flex:1;min-width:0;text-align:left;align-self:stretch;padding:0 6px}.di .nm b{display:block;font-size:15.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.di .ck{width:34px;height:34px;margin:0 9px 0 4px;flex:none;border-radius:50%;border:1.5px solid #cdbf9f;font:800 15px "Shippori Mincho B1",serif;color:#6b5b3c}.di .ck[data-go]{border:0;font-size:22px}.di .ck:disabled{opacity:.35}
+.di.ok{background:#f6f1e3}.di.ok .nm b{text-decoration:line-through;text-decoration-color:#b83f33;color:#6b6350}.di.ok .ck{background:#b83f33;border-color:#b83f33;color:#fff;rotate:-8deg}
+.nowl{display:flex;align-items:center;gap:8px;color:#b83f33;flex:none}.nowl i{font:700 11.5px "Zen Kaku Gothic New",sans-serif}.nowl::after{content:"";flex:1;height:1.5px;background:currentColor}
+.dia .two{grid-template-columns:1.5fr 1fr 54px}.dia .two .ghost{padding:0 6px}#temp.hola{font-size:28px;white-space:nowrap}
+/* hora y minutos */
+.stp{display:flex;align-items:center;justify-content:center;gap:14px}.stp>button{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:24px;flex:none}.stp label{min-width:150px;text-align:center}.stp label small{display:block;color:var(--soft);font-size:13px}.stp label b,#sheet .stp input{font:800 30px/1.2 "Shippori Mincho B1",serif}#sheet .stp input{border:0;background:none;width:172px;min-height:0;padding:0;text-align:center}#sheet .stp input::-webkit-calendar-picker-indicator{display:none}
+.stp.tm{gap:10px}.tm .clock{min-width:4.2ch}#sheet.run .tm>button{visibility:hidden}
+.dial{position:relative;width:min(100%,33dvh);aspect-ratio:1;margin:0 auto;touch-action:none}.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.dial .stage{position:absolute;inset:9%;width:82%;margin:0;pointer-events:none}.dial circle{fill:none;stroke-width:8;stroke:var(--line)}.dial path{stroke:var(--soft);stroke-width:1.5;opacity:.5}.dial .fg{stroke:var(--aka);stroke-linecap:round}.dial .kn{fill:var(--card);stroke:var(--aka);stroke-width:4}#sheet.run .kn{display:none}
+[data-a=dsiempre][aria-pressed=true]{color:var(--ok);border-color:var(--ok)}
 @media(prefers-color-scheme:dark){:root{--bg:#141a2b;--card:#1f2740;--soft:#a7adc2;--line:#343e5e;--aka:#d2574a}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body data-view="inicio">
@@ -189,7 +206,7 @@ nav button[aria-current]{background:none;color:var(--aka);box-shadow:inset 0 2px
 <section class="s" id="inicio"><div id="card">
  <div id="top"><div><div id="temp">–°</div><div id="wx"></div></div><button class="tool" data-a="links" aria-label="Accesos directos">🔗</button><button class="tool" id="gear" data-a="ajustes" aria-label="Ajustes y conexión">⚙</button><span class="lf"></span></div>
  <div id="scene"><canvas id="stars" aria-hidden="true"></canvas>
-  <div id="stage"><div id="float"><img class="isle" id="isA" alt="Tu isla"><img class="isle" id="isB" alt=""><canvas id="life" role="img" aria-label="El gato recorriendo la isla"></canvas></div></div>
+  <div id="stage"><div id="float"><img class="isle" id="isA" alt="Tu isla"><img class="isle" id="isB" alt=""><canvas id="giro" width="880" height="827" aria-hidden="true"></canvas><canvas id="life" role="img" aria-label="El gato recorriendo la isla"></canvas></div></div>
   <canvas id="fx" aria-hidden="true"></canvas><div id="wait">Armando la isla…</div><div id="flash"></div><div id="say" aria-live="polite"></div><button id="place" data-a="isla"></button></div>
  <div id="side"><div class="card" id="ahora"></div><div class="chips" id="chips"></div></div>
 </div></section>
@@ -215,4 +232,4 @@ nav button[aria-current]{background:none;color:var(--aka);box-shadow:inset 0 2px
 <div id="koyomi" hidden></div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script src="sync.js?v=3dacdb00"></script><script src="app.js?v=3dacdb00"></script><script src="scene.js?v=3dacdb00"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>
+<script src="sync.js?v=e7a831c2"></script><script src="app.js?v=e7a831c2"></script><script src="scene.js?v=e7a831c2"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>

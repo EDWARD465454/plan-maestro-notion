@@ -7,6 +7,7 @@ const DS = {
   p: '44036afd-8685-8122-b0e9-000be943b4d9', // Mis pagos
   g: '44136afd-8685-8118-baeb-000b3cbb4106', // Periódicos
   c: '44036afd-8685-81ed-8141-000bf2f77f42', // Mis clases (sesiones de cursos)
+  d: '44236afd-8685-81a8-b022-000bcd4646a1', // Mi día: todo lo de cada día en una sola lista
 };
 const CURSOS = '44036afd-8685-81f9-ac53-000bcbc468a9'; // Mis cursos: solo lectura
 let env_, schemas = {};
@@ -71,6 +72,26 @@ const create = (k, properties) => notion('pages', 'POST', { parent: { type: 'dat
 async function cursos() {
   const [k, c] = await Promise.all([query('k', { property: 'En curso', checkbox: { equals: true } }, CURSOS), query('c')]);
   return { k, c };
+}
+// Mi día: tres días seguidos y el horario base de los hábitos
+const BASE = '🧭 Horario base', mover = (dia, n) => { const d = new Date(dia + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const dia = centro => query('d', { or: [
+  { and: [{ property: 'Cuándo', date: { on_or_after: mover(centro, -2) } }, { property: 'Cuándo', date: { on_or_before: mover(centro, 2) } }] },
+  { property: 'De dónde sale', select: { equals: BASE } },
+] });
+// crea o actualiza cada actividad por su clave: repetir el envío no la duplica
+async function guardarDia(items) {
+  const ok = items.filter(i => i && typeof i.clave === 'string' && i.clave && typeof i.n === 'string' && (!i.f || /^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d)?([+-]\d\d:\d\d|Z)?)?$/.test(i.f))).slice(0, 15);
+  if (!ok.length) return 0;
+  const hay = await query('d', { or: ok.map(i => ({ property: 'Clave', rich_text: { equals: i.clave.slice(0, 200) } })) });
+  for (const i of ok) {
+    const p = await props('d', { Actividad: i.n, Clave: i.clave.slice(0, 200), 'De dónde sale': i.tipo, Hecho: i.hecho ? '__YES__' : '__NO__', Minutos: i.min ?? null });
+    const fin = i.f && i.f.length > 10 && i.min ? new Date(Date.parse(i.f) + i.min * 60000).toISOString() : null;
+    p['Cuándo'] = { date: i.f ? { start: i.f, ...(fin ? { end: fin } : {}) } : null };
+    const r = hay.find(x => x.Clave === i.clave.slice(0, 200));
+    if (r) await notion('pages/' + r.url, 'PATCH', { properties: p }); else await create('d', p);
+  }
+  return ok.length;
 }
 // ¿la página está en alguna de tus tablas? (nada más se puede tocar)
 async function tabla(id) {
@@ -163,6 +184,11 @@ export default {
       }
       if (req.method === 'GET' && url.pathname === '/titulares') return send({ n: await headlines() });
       if (req.method === 'GET' && url.pathname === '/cursos') return send(await cursos());
+      if (req.method === 'GET' && url.pathname === '/dia') {
+        const centro = url.searchParams.get('dia') || '';
+        if (!/^\d{4}-\d\d-\d\d$/.test(centro)) return send({ error: 'Falta la fecha' }, 400);
+        return send({ d: await dia(centro) });
+      }
       if (req.method === 'POST' && url.pathname === '/foto') {
         const id = url.searchParams.get('page');
         if (!await tabla(id)) return send({ error: 'Página no permitida' }, 403);
@@ -176,6 +202,10 @@ export default {
         if (!await tabla(body.page_id)) return send({ error: 'Página no permitida' }, 403);
         await append(body.page_id, { object: 'block', type: 'bulleted_list_item', bulleted_list_item: { rich_text: [{ text: { content: text } }] } });
         return send({ ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/dia') {
+        if (!Array.isArray(body.items)) return send({ error: 'Falta la lista' }, 400);
+        return send({ ok: true, n: await guardarDia(body.items) });
       }
       if (req.method === 'POST' && url.pathname === '/update') {
         if (!/^[0-9a-f-]{32,36}$/i.test(body.page_id)) return send({ error: 'Página no válida' }, 400);
