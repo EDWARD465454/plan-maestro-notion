@@ -79,6 +79,8 @@ const dia = (centro, n = 2) => query('d', { or: [
   { and: [{ property: 'Cuándo', date: { on_or_after: mover(centro, -n) } }, { property: 'Cuándo', date: { on_or_before: mover(centro, n) } }] },
   { property: 'De dónde sale', select: { equals: BASE } },
 ] });
+// la hora de fin va con el mismo desfase que la de inicio: Notion usa el del inicio para las dos
+const masMin = (f, min) => { const z = (f.match(/([+-]\d\d:\d\d|Z)$/) || ['Z'])[0], d = z === 'Z' ? 0 : (z[0] === '-' ? -1 : 1) * (+z.slice(1, 3) * 60 + +z.slice(4)); return new Date(Date.parse(f) + (min + d) * 60000).toISOString().slice(0, 19) + z; };
 // crea o actualiza cada actividad por su clave: repetir el envío no la duplica
 async function guardarDia(items) {
   const ok = items.filter(i => i && typeof i.clave === 'string' && i.clave && typeof i.n === 'string' && (!i.f || /^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d)?([+-]\d\d:\d\d|Z)?)?$/.test(i.f))).slice(0, 15);
@@ -86,7 +88,7 @@ async function guardarDia(items) {
   const hay = await query('d', { or: ok.map(i => ({ property: 'Clave', rich_text: { equals: i.clave.slice(0, 200) } })) });
   for (const i of ok) {
     const p = await props('d', { Actividad: i.n, Clave: i.clave.slice(0, 200), 'De dónde sale': i.tipo, Hecho: i.hecho ? '__YES__' : '__NO__', Minutos: i.min ?? null });
-    const fin = i.f && i.f.length > 10 && i.min ? new Date(Date.parse(i.f) + i.min * 60000).toISOString() : null;
+    const fin = i.f && i.f.length > 10 && i.min ? masMin(i.f, i.min) : null;
     p['Cuándo'] = { date: i.f ? { start: i.f, ...(fin ? { end: fin } : {}) } : null };
     const r = hay.find(x => x.Clave === i.clave.slice(0, 200));
     if (r) await notion('pages/' + r.url, 'PATCH', { properties: p }); else await create('d', p);
