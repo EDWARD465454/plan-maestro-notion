@@ -122,7 +122,6 @@ nav{gap:0;padding-inline:2px}nav button{max-width:104px;min-width:0;padding:0;fo
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.grid span{font-size:11px;font-weight:700;color:#8a7a58}.grid button{min-height:38px;border-radius:10px;font-weight:700;position:relative}.grid .red{color:#c4473a}.grid .hoy{box-shadow:inset 0 0 0 2px #c4473a}.grid .sel{background:#1f2740;color:#fff}.grid button i{position:absolute;left:50%;bottom:3px;translate:-50%;display:flex;gap:2px}.grid button i u{width:5px;height:5px;border-radius:50%;background:var(--k)}
 .two .ghost,.scroll .ghost{color:var(--ink)}.scroll .ghost{color:#1f2740;background:#fff;border-color:#e2dccd}
 /* gato caminante: tiene su propio camino */
-.walk{display:block;width:100%;height:62px;margin:-14px 0 -13px;position:relative;z-index:2;flex:none;cursor:pointer}
 /* hábitos */
 .h{padding:0;border:1px solid var(--line);border-bottom:4px solid var(--c)}.h>button:first-child{display:flex;flex-direction:column;align-items:center;flex:1;min-height:0;width:100%;padding:4px 4px 6px}.h img{animation:bob 3.4s ease-in-out infinite;animation-delay:var(--d)}@keyframes bob{50%{transform:translateY(-3px) scale(1.02)}}.h>button:first-child:active img{transform:scale(1.08)}
 .h.on::after{display:none}.tick{position:absolute;right:6px;top:6px;width:44px;height:44px;border-radius:50%;border:2px solid var(--c);background:var(--card);color:var(--line);font:800 18px "Shippori Mincho B1",serif}.h.on .tick{background:var(--aka);border-color:var(--aka);color:#fff;rotate:-10deg}.pop .tick{animation:stamp .45s cubic-bezier(.3,1.6,.5,1)}
@@ -174,12 +173,12 @@ nav{gap:0;padding-inline:2px}nav button{max-width:104px;min-width:0;padding:0;fo
   <canvas id="fx" aria-hidden="true"></canvas><div id="wait">Armando la isla…</div><div id="flash"></div><div id="say" aria-live="polite"></div><button id="place" data-a="isla"></button></div>
  <div id="side"><div class="card" id="ahora"></div><div class="chips" id="chips"></div></div>
 </div></section>
-<section class="s" id="habitos" hidden><div class="head"><h1>習慣</h1><small>Hábitos</small><small class="r" id="cuenta"></small><span class="lf"></span></div><canvas class="walk" aria-hidden="true"></canvas><div id="habs"></div></section>
+<section class="s" id="habitos" hidden><div class="head"><h1>習慣</h1><small>Hábitos</small><small class="r" id="cuenta"></small><span class="lf"></span></div><div id="habs"></div></section>
 <section class="s" id="pizarra" hidden><div class="head"><h1>掲示板</h1><small>Pizarra</small><span class="r"></span><span class="lf"></span></div>
- <div class="seg" id="seg"></div><canvas class="walk" aria-hidden="true" style="margin-top:-8px"></canvas><div id="board"></div>
+ <div class="seg" id="seg"></div><div id="board"></div>
  <div class="row"><button class="big mic" data-a="voz">🎙 Dictar</button></div></section>
 <section class="s" id="cursos" hidden><div class="head"><h1>授業</h1><small>Cursos</small><span class="r"></span><span class="lf"></span></div><div class="seg" id="cseg"></div><div class="card course" id="course"></div></section>
-<section class="s" id="libros" hidden><div class="head"><h1>本棚</h1><small>Libros</small><small class="r" id="pags"></small><span class="lf"></span></div><canvas class="walk" aria-hidden="true"></canvas><div id="shelf"></div></section>
+<section class="s" id="libros" hidden><div class="head"><h1>本棚</h1><small>Libros</small><small class="r" id="pags"></small><span class="lf"></span></div><div id="shelf"></div></section>
 <section class="s" id="reflexion" hidden><div class="head"><h1>反省</h1><small>Reflexión</small><span class="r"></span><span class="lf"></span></div>
  <canvas id="rcat" width="720" height="720" data-a="mimo"></canvas><div id="hanko"></div><div class="moods" id="moods"></div>
  <div class="washi"><textarea id="best" placeholder="Lo mejor de hoy…" aria-label="Lo mejor de hoy"></textarea><button class="mini" data-a="mic" data-for="best" aria-label="Dictar">🎙</button></div>
