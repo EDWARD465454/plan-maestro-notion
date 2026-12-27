@@ -121,6 +121,11 @@ window.ippoSync={
   if(id==='hoy')id=await rowOf(today());if(id.startsWith('tmp-'))throw new Error('Espera a que la sesión se guarde');
   const r=await fetch(cfg.url+'/foto?page='+encodeURIComponent(id),{method:'POST',headers:{'content-type':blob.type,'x-key':cfg.key},body:blob});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'No se pudo subir')},
  log,logs:()=>state.b||[],
+ /* voz: cada trozo de audio vuelve como texto */
+ async voz(blob,antes){const r=await fetch(cfg.url+'/voz',{method:'POST',headers:{'content-type':blob.type||'audio/webm','x-key':cfg.key,'x-antes':encodeURIComponent((antes||'').slice(-200))},body:blob,signal:AbortSignal.timeout(30000)});if(!r.ok)throw new Error('voz '+r.status);return(await r.json()).texto},
+ /* guarda lo contado y lo ordena en el momento; devuelve la ficha corta */
+ async ordenar(data){if(!cfg||!navigator.onLine)return null;await flush();for(let i=0;i<20&&(busy||queue.some(o=>o.type==='log'&&o.data.clave===data.clave));i++){await new Promise(r=>setTimeout(r,400));flush()}
+  if(queue.some(o=>o.type==='log'&&o.data.clave===data.clave))return null;const j=await call('/ordenar',{clave:data.clave});if(j&&!j.error){const b=await call('/bitacora').catch(()=>null);if(b){state.b=b.b;save();emit()}}return j},
  async logPhoto(blob,data){if(!cfg)throw new Error('Conecta tu Notion');if(!navigator.onLine)throw new Error('Sin internet');const{id}=await call('/bitacora',data);return this.photo(blob,id)},
  /* fuentes de Informarme: cada «Visto» es una fila en la base Periódicos */
  seen:()=>rows('seen').filter(r=>(r['date:Fecha:start']||'').startsWith(today())&&r['Leído']==='__YES__'),

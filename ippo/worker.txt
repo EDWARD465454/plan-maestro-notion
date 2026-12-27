@@ -135,6 +135,35 @@ async function bitacora(b) {
   return { id: r.url };
 }
 
+// voz -> texto con Whisper en tu propia cuenta de Cloudflare (el audio no se guarda)
+async function voz(req) {
+  if (!env_.AI) return { error: 'Falta la voz' };
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  if (bytes.length < 800) return { texto: '' };
+  if (bytes.length > 2 * 1024 * 1024) return { error: 'Audio muy largo' };
+  let bin = ''; for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  let antes = ''; try { antes = decodeURIComponent(req.headers.get('x-antes') || '').slice(-200); } catch {}
+  const j = await env_.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: btoa(bin), language: 'es', vad_filter: true, ...(antes ? { initial_prompt: antes } : {}) });
+  const texto = String(j.text || '').trim();
+  return { texto: /^(subt[ií]tulos|¡?gracias por ver|suscr[ií]bete)/i.test(texto) ? '' : texto }; // frases que Whisper inventa en silencio
+}
+// ficha corta al momento; Claude la completa después con fotos y correcciones
+async function ordenar(clave) {
+  if (!/^\d{4}-\d\d-\d\d\|[a-z]+$/.test(clave || '') || !env_.AI) return { error: 'No se pudo ordenar' };
+  const r = (await query('b', { property: 'Clave', rich_text: { equals: clave } }))[0];
+  if (!r) return { error: 'Aún no está guardado' };
+  const blocks = (await notion(`blocks/${r.url}/children?page_size=100`)).results, desde = blocks.findIndex(x => x.type === 'heading_3' && x.heading_3.rich_text[0]?.plain_text.startsWith('🎙'));
+  const texto = blocks.slice(desde + 1).filter(x => x.type === 'paragraph').map(x => x.paragraph.rich_text.map(y => y.plain_text).join('')).join('\n').slice(-6000);
+  if (!texto) return { error: 'No hay nada que ordenar' };
+  const a = await env_.AI.run('@cf/mistralai/mistral-small-3.1-24b-instruct', { max_tokens: 600, temperature: 0.1, messages: [
+    { role: 'system', content: 'Ordena lo que una persona dictó sobre su actividad. Responde SOLO JSON en español: {"resumen":"una frase corta en segunda persona","hice":["máximo 5 puntos cortos"],"mejorar":"un consejo concreto sobre una dificultad que la persona mencionó, o vacío"}. No inventes nada que no haya dicho.' },
+    { role: 'user', content: `Actividad: ${r.Actividad || r.Nombre}. Dictado: ${texto}` }] });
+  const raw = a.response ?? a.choices?.[0]?.message?.content ?? '';
+  let j; try { j = typeof raw === 'object' ? raw : JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { return { error: 'No se pudo ordenar' }; }
+  const out = { resumen: String(j.resumen || '').slice(0, 300), hice: [].concat(j.hice || []).slice(0, 5).map(x => String(x).slice(0, 150)), mejorar: String(j.mejorar || '').slice(0, 300) };
+  if (r.Estado !== '✨ Ordenado') await notion('pages/' + r.url, 'PATCH', { properties: await props('b', { Resumen: out.resumen, ...(out.mejorar ? { Mejorar: out.mejorar } : {}) }) });
+  return out;
+}
 const making = {}; // evita crear dos veces la fila del mismo día
 function todayRow(today) {
   if (!making[today]) {
@@ -181,7 +210,7 @@ async function headlines() {
 export default {
   async fetch(req, env) {
     env_ = env;
-    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'content-type,x-key', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', Vary: 'Origin' };
+    const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Headers': 'content-type,x-key,x-antes', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', Vary: 'Origin' };
     const send = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (!env.APP_KEY || req.headers.get('x-key') !== env.APP_KEY) return send({ error: 'Clave incorrecta' }, 401);
@@ -223,7 +252,15 @@ export default {
         const j = await notion(`data_sources/${DS.b}/query`, 'POST', { page_size: 40, sorts: [{ property: 'Fecha', direction: 'descending' }] });
         return send({ b: j.results.map(flat).map(({ Foto, Envío, ...r }) => r) });
       }
+      if (req.method === 'POST' && url.pathname === '/voz') {
+        const j = await voz(req);
+        return send(j, j.error ? 400 : 200);
+      }
       const body = await req.json();
+      if (req.method === 'POST' && url.pathname === '/ordenar') {
+        const j = await ordenar(body.clave);
+        return send(j, j.error ? 400 : 200);
+      }
       if (req.method === 'POST' && url.pathname === '/nota') { // una línea al final de la página
         const text = String(body.text || '').trim().slice(0, 1900);
         if (!text) return send({ error: 'Nota vacía' }, 400);
