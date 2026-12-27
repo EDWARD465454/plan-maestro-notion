@@ -227,6 +227,7 @@ async function siguiente(k, origen, props_) {
   const page = await notion('pages/' + origen), properties = await props(k, props_), extra = {};
   const nota = page.properties.Nota?.rich_text?.map(x => x.plain_text).join('');
   if (nota) Object.assign(properties, await props(k, { Nota: nota }));
+  if (page.properties.Enlace?.url) Object.assign(properties, await props(k, { Enlace: page.properties.Enlace.url }));
   try {
     const fotos = (await Promise.all((page.properties.Foto?.files || []).slice(0, 5).map(copiaArchivo))).filter(Boolean);
     if (fotos.length) properties.Foto = { files: fotos };
