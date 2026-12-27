@@ -211,11 +211,56 @@ function todayRow(today) {
   return making[today];
 }
 
+// lo que se repite: si la última ya está hecha (aquí o directo en Notion), se crea la siguiente con su foto, nota e icono
+const sumaDias = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const sumaMes = d => { const [y, m, dd] = d.split('-').map(Number), fin = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m, Math.min(dd, fin))).toISOString().slice(0, 10); };
+async function copiaArchivo(f) {
+  if (f.type === 'external') return { type: 'external', name: f.name || 'foto', external: { url: f.external.url } };
+  const r = await fetch(f.file.url), tipo = r.headers.get('content-type') || 'image/jpeg', bytes = await r.arrayBuffer();
+  if (!r.ok || bytes.byteLength > 5 * 1024 * 1024) return null;
+  const nombre = f.name || 'foto.jpg', up = await notion('file_uploads', 'POST', { mode: 'single_part', filename: nombre, content_type: tipo }), form = new FormData();
+  form.append('file', new Blob([bytes], { type: tipo }), nombre);
+  const s = await fetch(`https://api.notion.com/v1/file_uploads/${up.id}/send`, { method: 'POST', headers: { Authorization: 'Bearer ' + env_.NOTION_TOKEN, 'Notion-Version': '2025-09-03' }, body: form });
+  return s.ok ? { type: 'file_upload', name: nombre, file_upload: { id: up.id } } : null;
+}
+async function siguiente(k, origen, props_) {
+  const page = await notion('pages/' + origen), properties = await props(k, props_), extra = {};
+  const nota = page.properties.Nota?.rich_text?.map(x => x.plain_text).join('');
+  if (nota) Object.assign(properties, await props(k, { Nota: nota }));
+  try {
+    const fotos = (await Promise.all((page.properties.Foto?.files || []).slice(0, 5).map(copiaArchivo))).filter(Boolean);
+    if (fotos.length) properties.Foto = { files: fotos };
+    const i = page.icon;
+    if (i?.type === 'emoji') extra.icon = { type: 'emoji', emoji: i.emoji };
+    else if (i?.type === 'custom_emoji') extra.icon = { type: 'custom_emoji', custom_emoji: { id: i.custom_emoji.id } };
+    else if (i?.type === 'external' || i?.type === 'file') { const c = await copiaArchivo({ ...i, name: 'icono.png' }); if (c) { delete c.name; extra.icon = c; } }
+    else if (i) extra.icon = i;
+  } catch (e) { console.log('copiar', String(e?.message || e)); }
+  await notion('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: DS[k] }, properties, ...extra });
+}
+async function repetir(today) {
+  for (const [k, titulo, cada, hecho, fecha] of [['t', 'Qué', 'Cada semana', 'Hecho', 'Fecha'], ['p', 'Pago', 'Cada mes', 'Pagado', 'Fecha límite']]) {
+    try {
+      const filas = await query(k, { property: cada, checkbox: { equals: true } }), grupos = new Map();
+      for (const r of filas) if (r[titulo]) grupos.set(r[titulo], [...(grupos.get(r[titulo]) || []), r]);
+      for (const g of grupos.values()) {
+        if (g.some(r => r[hecho] !== '__YES__')) continue;
+        const col = 'date:' + fecha + ':start', u = g.sort((a, b) => String(a[col] || '').localeCompare(String(b[col] || ''))).pop();
+        let d = String(u[col] || today).slice(0, 10);
+        if (k === 't') { do d = sumaDias(d, 7); while (d <= today); }
+        else { if (!u[col]) continue; d = sumaMes(d); }
+        await siguiente(k, u.url, { [titulo]: u[titulo], [hecho]: '__NO__', [cada]: '__YES__', ['date:' + fecha + ':start']: d + String(u[col] || '').slice(10), ...(k === 't' ? { Tipo: u.Tipo } : u.Monto != null ? { Monto: u.Monto } : {}) });
+      }
+    } catch (e) { console.log('repetir', String(e?.message || e)); }
+  }
+}
+
 async function state(today) {
   const from = new Date(today + 'T12:00:00Z'); from.setUTCDate(from.getUTCDate() - 8);
   const range = { and: [{ property: 'Fecha', date: { on_or_after: from.toISOString().slice(0, 10) } }, { property: 'Fecha', date: { on_or_before: today } }] };
   const h = await query('h', range);
   if (!h.some(r => (r['date:Fecha:start'] || '').startsWith(today))) h.push(await todayRow(today)); // crea la fila de hoy si falta
+  await repetir(today);
   const [t, p] = await Promise.all([query('t', { property: 'Hecho', checkbox: { equals: false } }), query('p', { property: 'Pagado', checkbox: { equals: false } })]);
   return { h, t, p };
 }

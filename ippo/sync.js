@@ -106,8 +106,8 @@ window.ippoSync={
  habit(id,on){const c=COL[id];if(!c)return;const p={[c]:on?'__YES__':'__NO__'};if(id==='libro')p['📖 Leer']=p[c];todayUpdate(p)},
  day:todayUpdate,
  check(table,row,on){const k=table==='p'?'Pagado':'Hecho';update(table,row.url,{[k]:on?'__YES__':'__NO__'});
-  if(!on)return;
-  /* igual que tu web: lo que se repite deja creada la siguiente */
+  if(!on||cfg)return; /* conectado: la siguiente la crea el puente, con foto, nota e icono */
+  /* en la maqueta: lo que se repite deja creada la siguiente */
   if(table==='t'&&row['Cada semana']==='__YES__'){let d=row['date:Fecha:start']||today();do d=add(d.slice(0,10),7);while(d<=today());if(!rows('t').some(r=>r['Qué']===row['Qué']&&(r['date:Fecha:start']||'')>today()))create('t',{'Qué':row['Qué'],Tipo:row.Tipo,Hecho:'__NO__','Cada semana':'__YES__','date:Fecha:start':d})}
   if(table==='p'&&row['Cada mes']==='__YES__'&&row['date:Fecha límite:start']){const d=addMonth(row['date:Fecha límite:start'].slice(0,10));if(!rows('p').some(r=>r.Pago===row.Pago&&r['date:Fecha límite:start']===d))create('p',{Pago:row.Pago,Monto:row.Monto,Pagado:'__NO__','Cada mes':'__YES__','date:Fecha límite:start':d})}},
  addTask(name,tipo,date,weekly){create('t',{'Qué':name,Tipo:tipo,Hecho:'__NO__',...(weekly?{'Cada semana':'__YES__'}:{}),...(date?{'date:Fecha:start':date}:{})})},
