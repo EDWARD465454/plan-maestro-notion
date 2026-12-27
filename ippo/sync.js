@@ -79,7 +79,7 @@ async function pullDia(c,n=2){if(!cfg)return false;const j=await call('/dia?dia=
 
 /* Bitácora: una fila por actividad y día; la voz se junta y Claude la ordena después en Notion */
 function log(data,texto=''){if(!cfg)return;const o=queue.find(o=>o.type==='log'&&o.data.clave===data.clave&&!o.tried);
- if(o){Object.assign(o.data,data);if(texto)o.texto=[o.texto,texto].filter(Boolean).join('\n')}else queue.push({type:'log',data,texto,envio:tmp()});save();emit();flush()}
+ if(o){const linea=[o.data.linea,data.linea].filter(Boolean).join('\n');Object.assign(o.data,data);if(linea)o.data.linea=linea;if(texto)o.texto=[o.texto,texto].filter(Boolean).join('\n')}else queue.push({type:'log',data,texto,envio:tmp()});save();emit();flush()}
 
 let pulling=false,diaOk='';
 async function pull(){if(!cfg||pulling)return;pulling=true;

@@ -138,7 +138,9 @@ function reorder(m,prev,after){const next=after.find(x=>x?.at!=null);let at=prev
 /* el ejercicio de ese día: en casa o en el gym */
 const lugar=g=>`<div class="seg lug"><button data-a="lugar" data-g="" aria-pressed="${!g}">🏠 En casa</button><button data-a="lugar" data-g="1" aria-pressed="${!!g}">🏋️ Voy al gym</button></div>`;
 /* cada vaso queda contado en la Bitácora */
-function anotaAgua(n){if(S.on)S.log({...ficha('agua'),n:`Agua: ${n} de 8 vasos`,vasos:n})}
+function anotaAgua(n){if(S.on)S.log({...ficha('agua'),linea:n?`💧 ${hhmm(NOW2())} · vaso ${n}`:''})}
+/* después de cada vaso: aviso con su foto */
+function barraAgua(n){quitaRecibo();const b=document.createElement('div');b.id='recibo';b.innerHTML=em(`<i class="ok"></i><span><b>Vaso ${n} de 8</b><small>${S.on?'Anotado en tu Bitácora. ¿Foto?':'Contado'}</small></span>${S.on?`<div class="fotos">${camBtns('bit:agua')}</div>`:''}`);document.body.append(b);document.body.classList.add('conrecibo');rcT=setTimeout(quitaRecibo,7000)}
 /* lo que quedó escrito de esa actividad */
 function detalle(i){const r=i.kind==='h'&&S.logs().find(r=>r.Clave===i.day+'|'+i.k);if(!r)return'';
  const L=[r.Tema&&['Tema',r.Tema],r['Usé']&&['Usaste',r['Usé']],r.Minutos&&['Minutos',r.Minutos],r.Vasos&&['Vasos',r.Vasos+' de 8'],r.Resumen&&['Resumen',r.Resumen]].filter(Boolean);
@@ -457,8 +459,11 @@ const usadas=id=>delDia('usa')[id]||[];
 const borrador=id=>{const b=get('borrador',null);return b&&b.id===id&&b.d===TODAY?b.t:''};
 const sube=(id,k)=>{const o=delDia('cont');o[id]={...o[id],[k]:(o[id]?.[k]||0)+1};set('cont',o)};
 /* lo que identifica la fila de hoy en la Bitácora de Notion */
-const ficha=id=>{const x=hab(id),g=id==='gym',te=g?MNOM[muscHoy()]||rutina()[0]:id==='libro'?get('book',{}).t||'':'';return{clave:TODAY+'|'+id,n:te||x.n,act:g?(enGym()?'🏋️ Gym':'🏠 Ejercicio en casa'):ACT[id],f:TODAY,tema:te,usa:usadas(id).join(', ')}};
-function usar(n,on){const L=usadas(sec),had=L.includes(n);if(had===on)return;const o=delDia('usa');o[sec]=on?[...L,n]:L.filter(v=>v!==n);set('usa',o);S.log(ficha(sec))}
+/* ejercicios marcados con ✓ (las apps no cuentan) y su músculo */
+const musculoDe=(k,n)=>k==='brazos'?(/curl|b[ií]ceps/i.test(n)?'Bíceps':'Tríceps'):MNOM[k];
+const delMusculo=n=>{const k=Object.keys(MUS).find(k=>[...MUS[k].casa,...MUS[k].gym].some(x=>x[0]===n));return k?{n,m:musculoDe(k,n)}:null};
+const ficha=id=>{if(id==='agua')return{clave:TODAY+'|agua',n:`Agua: ${water()} de 8 vasos`,act:ACT.agua,f:TODAY,vasos:water()};const x=hab(id),g=id==='gym',te=g?MNOM[muscHoy()]||rutina()[0]:id==='libro'?get('book',{}).t||'':'';return{clave:TODAY+'|'+id,n:te||x.n,act:g?(enGym()?'🏋️ Gym':'🏠 Ejercicio en casa'):ACT[id],f:TODAY,tema:te,usa:usadas(id).join(', '),...(g?{ejercicios:usadas(id).map(delMusculo).filter(Boolean)}:{})}};
+function usar(n,on){const L=usadas(sec),had=L.includes(n);if(had===on)return;const o=delDia('usa');o[sec]=on?[...L,n]:L.filter(v=>v!==n);set('usa',o);const f=ficha(sec),q=!on&&sec==='gym'&&delMusculo(n);S.log(q?{...f,ejercicios:[...f.ejercicios,{...q,ok:false}]}:f)}
 const dormiria=()=>{const w=agenda(plus(1)).find(i=>i.k==='gym')?.at??300;return(w-NOW2()+1440)%1440};
 const LOGO=['youtube','spotify','duolingo','claude','chatgpt','notion','calendar','hevy','nike','casa','abs','biblia','renshuu','fitia','folio','fitify','alabanza','meditar','profesor','youglish','libros'];
 const icono=k=>LOGO.includes(k)?`<img class="lg" src="img/ic/app-${k}.webp" alt="">`:`<i>${em('>'+esc(k)).slice(1)}</i>`;
@@ -528,7 +533,7 @@ document.addEventListener('click',e=>{if(e.target.id==='veil')return close();if(
  play(){const b=$('sheet').querySelector('[data-a=play]');clearInterval(timer);if(T.end){pausa();b.textContent='▶ Seguir'}else{corre();timer=setInterval(clk,250);b.textContent='❚❚ Pausa'}clk()},
  listo(){if(view==='seccion'&&!$('clk')){if(sec==='sueno'){const on=!isOn(sec);mark(sec,on,t,{ya:1});if(on){S.log({...ficha(sec),min:Math.min(dormiria(),420)});toast('Descansa. おやすみ 🌙')}return render()}if(T?.id!==sec)T=nuevoT(sec)}paso();report()},guardar(){saveReport(t)},
  tick(){const id=d.id,on=!isOn(id);if(id==='agua')set('agua-'+TODAY,on?8:0);const c=t.closest('.h');mark(id,on,t);render();if(on)$('habs').children[HABS.findIndex(h=>h.id===id)]?.classList.add('pop')},
- agua(){const n=water();if(n>=8)return toast('¡Los 8 vasos! 💧');set('agua-'+TODAY,n+1);anotaAgua(n+1);if(n+1===8)mark('agua',true,t,{ya:1});render();toast(`💧 ${n+1} de 8${S.on?' · anotado':''}`)},
+ agua(){const n=water();if(n>=8)return toast('¡Los 8 vasos! 💧');set('agua-'+TODAY,n+1);anotaAgua(n+1);if(n+1===8)mark('agua',true,t,{ya:1});render();barraAgua(n+1)},
  voz(){sheet('<button class="round" data-a="mic" data-for="txt" aria-label="Dictar">🎙</button><textarea id="txt" data-prev="1" placeholder="«Comprar arroz y huevos; mañana lavar ropa»"></textarea><div class="tags" id="tags"></div><button class="big" data-a="pegar">Pegar en la pizarra</button>')},
  mic(){dictate(t,$(d.for))},
  pegar(){const L=parse($('txt').value);if(!L.length)return toast('Dicta o escribe algo');L.forEach(addNote);list=L[0].l;set('list',list);close()},

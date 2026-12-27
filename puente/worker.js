@@ -9,6 +9,7 @@ const DS = {
   c: '44036afd-8685-81ed-8141-000bf2f77f42', // Mis clases (sesiones de cursos)
   d: '44236afd-8685-81a8-b022-000bcd4646a1', // Mi día: todo lo de cada día en una sola lista
   b: '44236afd-8685-8167-a211-000bb61ea385', // Bitácora: lo que cuentas y tus fotos de cada actividad
+  s: '249df067-319c-4f52-b8ca-4e997e3880f5', // DB — Series: una fila por ejercicio
 };
 const CURSOS = '44036afd-8685-81f9-ac53-000bcbc468a9'; // Mis cursos: solo lectura
 let env_, schemas = {};
@@ -119,6 +120,24 @@ async function foto(req, id) {
 }
 // Bitácora: una fila por día y actividad; tu voz se añade al final y Claude la ordena después
 const ORDENAR = '🎙 Por ordenar', parrafo = t => ({ object: 'block', type: 'paragraph', paragraph: { rich_text: [{ text: { content: t } }] } });
+// una fila por ejercicio en «DB — Series»: solo lo que marcaste o dijiste
+const MUSCULOS = ['Pecho', 'Espalda', 'Piernas', 'Glúteos', 'Hombros', 'Bíceps', 'Tríceps', 'Abdomen', 'Bicicleta y cardio'];
+async function series(pagina, dia, lista) {
+  try {
+    const filas = await query('s', { property: 'Clave', rich_text: { starts_with: dia + '|gym|' } });
+    let n = Math.max(0, ...filas.map(f => +String(f.Clave).split('|')[2] || 0));
+    for (const e of [].concat(lista || []).slice(0, 20)) {
+      const nombre = String(e?.n || '').trim().slice(0, 80);
+      if (!nombre) continue;
+      const num = v => (+v > 0 && +v < 10000 ? +v : null);
+      const p = { ...(MUSCULOS.includes(e.m) ? { 'Músculo': e.m } : {}), ...Object.fromEntries([['Vueltas', e.vueltas], ['Repeticiones', e.reps], ['Segundos', e.seg], ['Carga kg', e.kg]].filter(([, v]) => num(v)).map(([k, v]) => [k, num(v)])) };
+      const ya = filas.find(f => String(f.Registro).toLowerCase() === nombre.toLowerCase());
+      if (ya) await notion('pages/' + ya.url, 'PATCH', { properties: await props('s', { ...p, ...(e.ok === false ? { Completada: '__NO__' } : { Completada: '__YES__' }) }) });
+      else if (e.ok !== false) await create('s', await props('s', { ...p, Registro: nombre, 'date:Fecha:start': dia, 'Bitácora': [pagina], Clave: `${dia}|gym|${++n}`, Completada: '__YES__' }));
+    }
+  } catch (err) { console.log('series', String(err?.message || err)); }
+}
+
 async function bitacora(b) {
   if (!/^\d{4}-\d\d-\d\d\|[a-z]+$/.test(b.clave || '')) return { error: 'Falta la actividad' };
   const texto = String(b.texto || '').trim().slice(0, 15000), envio = String(b.envio || '').slice(0, 60);
@@ -134,6 +153,12 @@ async function bitacora(b) {
     await notion(`blocks/${r.url}/children`, 'PATCH', { children: texto.match(/[\s\S]{1,1900}/g).map(parrafo) });
     await notion('pages/' + r.url, 'PATCH', { properties: await props('b', { Envío: envio, Estado: ORDENAR }) });
   }
+  const linea = String(b.linea || '').trim().slice(0, 500); // p. ej. cada vaso de agua
+  if (linea && envio && r['Envío'] !== envio) {
+    await notion(`blocks/${r.url}/children`, 'PATCH', { children: linea.split('\n').map(parrafo) });
+    await notion('pages/' + r.url, 'PATCH', { properties: await props('b', { Envío: envio }) });
+  }
+  if (b.ejercicios?.length) await series(r.url, b.clave.slice(0, 10), b.ejercicios);
   return { id: r.url };
 }
 
@@ -157,13 +182,15 @@ async function ordenar(clave) {
   const blocks = (await notion(`blocks/${r.url}/children?page_size=100`)).results, desde = blocks.findIndex(x => x.type === 'heading_3' && x.heading_3.rich_text[0]?.plain_text.startsWith('🎙'));
   const texto = blocks.slice(desde + 1).filter(x => x.type === 'paragraph').map(x => x.paragraph.rich_text.map(y => y.plain_text).join('')).join('\n').slice(-6000);
   if (!texto) return { error: 'No hay nada que ordenar' };
-  const a = await env_.AI.run('@cf/mistralai/mistral-small-3.1-24b-instruct', { max_tokens: 600, temperature: 0.1, messages: [
-    { role: 'system', content: 'Ordena lo que una persona dictó sobre su actividad. Responde SOLO JSON en español: {"resumen":"una frase corta en segunda persona","hice":["máximo 5 puntos cortos"],"mejorar":"un consejo concreto sobre una dificultad que la persona mencionó, o vacío"}. No inventes nada que no haya dicho.' },
+  const gym = clave.endsWith('|gym');
+  const a = await env_.AI.run('@cf/mistralai/mistral-small-3.1-24b-instruct', { max_tokens: gym ? 900 : 600, temperature: 0.1, messages: [
+    { role: 'system', content: 'Ordena lo que una persona dictó sobre su actividad. Responde SOLO JSON en español: {"resumen":"una frase corta en segunda persona","hice":["máximo 5 puntos cortos"],"mejorar":"un consejo concreto sobre una dificultad que la persona mencionó, o vacío"}. No inventes nada que no haya dicho.' + (gym ? ` Añade también "ejercicios":[{"nombre":"","musculo":"uno de: ${MUSCULOS.join(', ')}","vueltas":null,"repeticiones":null,"segundos":null,"kg":null}] solo con los ejercicios concretos que nombró (no apps ni videos, ni "rutina"); número solo si lo dijo.` : '') },
     { role: 'user', content: `Actividad: ${r.Actividad || r.Nombre}. Dictado: ${texto}` }] });
   const raw = a.response ?? a.choices?.[0]?.message?.content ?? '';
   let j; try { j = typeof raw === 'object' ? raw : JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { return { error: 'No se pudo ordenar' }; }
   const out = { resumen: String(j.resumen || '').slice(0, 300), hice: [].concat(j.hice || []).slice(0, 5).map(x => String(x).slice(0, 150)), mejorar: String(j.mejorar || '').slice(0, 300) };
   if (r.Estado !== '✨ Ordenado') await notion('pages/' + r.url, 'PATCH', { properties: await props('b', { Resumen: out.resumen, ...(out.mejorar ? { Mejorar: out.mejorar } : {}) }) });
+  if (gym) await series(r.url, clave.slice(0, 10), [].concat(j.ejercicios || []).map(e => ({ n: e?.nombre, m: e?.musculo, vueltas: e?.vueltas, reps: e?.repeticiones, seg: e?.segundos, kg: e?.kg })));
   return out;
 }
 const making = {}; // evita crear dos veces la fila del mismo día
