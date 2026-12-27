@@ -325,6 +325,24 @@ a#recibo{text-decoration:none;color:inherit}
 #recibo>i.mal{animation:none;border-color:var(--aka)}@keyframes gira2{to{rotate:360deg}}@keyframes rsube{from{transform:translateY(16px);opacity:0}}
 body.conrecibo #toast{bottom:160px}
 .regi{display:flex;flex-direction:column;gap:12px}.regi a.paso{display:flex;text-decoration:none;color:inherit;align-items:center}.regi a.paso span{flex:1}.regi a.paso.mal i{border-color:var(--aka)}
+
+/* botones de la sección, menú y músculos sin cortes */
+.grab{grid-template-columns:56px 1fr 88px}.grab .hab{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;min-width:0}
+nav button{flex:1 1 auto;font-size:11px!important;letter-spacing:-.01em!important;white-space:nowrap}
+#secb .mus{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:visible}#secb .mus button{min-width:0;padding:0}
+.tmr .rl small{white-space:normal;line-height:1.25}
+button.bit{display:block;width:100%;min-height:44px}
+.prg button.ult{display:block;width:100%;text-align:left;font-size:13px;min-height:44px}.prg button.ult small{display:block;color:var(--soft);font-size:12px}
+.head .reg{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:12px;font-weight:700;white-space:nowrap;align-self:center}
+/* Mi registro */
+.rsem{display:flex;align-items:center;gap:8px;text-align:center}.rsem span{flex:1}.rsem b,.rsem small{display:block}.rsem small{color:var(--soft);font-size:12px}.rsem button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);font-size:22px}
+.rbar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.rbar i{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:78px;font-style:normal}.rbar b{font-size:12px}.rbar u{width:100%;height:calc(var(--h)*.44);min-height:4px;border-radius:5px;background:var(--ok);text-decoration:none}.rbar s{text-decoration:none;font-size:12px;color:var(--soft)}.rbar i.hoy s{color:var(--aka);font-weight:700}
+.rdia{font-size:14px;margin:6px 0 -4px;text-transform:capitalize}
+.rg{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:8px 12px}.rg p{margin:0}.rg p:first-child{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.rg small{color:var(--soft);font-size:12px;white-space:nowrap}.rg .rx{font-size:13px;color:var(--soft)}.rg .rw{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.rg.falta{border-style:dashed;border-left-style:solid}
+.rg .rw a{min-height:32px;display:inline-flex;align-items:center;text-decoration:none;font-size:12px;font-weight:700;padding:2px 9px;border-radius:20px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ink)}.rg .rw a.va,.rg .rw a.espera,.rg .rw a.mal,.rg .rw a.no{background:var(--line)}
+.mds{display:flex;flex-direction:column;gap:6px;flex:none}#ahora .mds .md{width:88px;min-width:0;flex:none;margin:0;min-height:40px;padding:0 9px;font-size:12px}.now .nw b{white-space:normal}
+.now{flex-wrap:wrap}#ahora .now .nw{flex:1 1 100%;min-width:0}#ahora .mds{flex-direction:row;width:100%}#ahora .mds .md{flex:1;width:auto}.now .nw b{overflow:visible}
+.head small{white-space:nowrap}.head h1+small{margin-right:auto}.head small.r{margin-left:0}
 </style></head><body data-view="inicio">
 <div id="portada" aria-hidden="true"><i></i><img src="img/icon-gato.webp" alt=""><b>一歩</b><span>Un paso a la vez</span></div>
 <main>
@@ -335,19 +353,19 @@ body.conrecibo #toast{bottom:160px}
   <canvas id="fx" aria-hidden="true"></canvas><div id="wait">Armando la isla…</div><div id="flash"></div><div id="say" aria-live="polite"></div><button id="place" data-a="isla"></button></div>
  <div id="side"><div class="card" id="ahora"></div><div class="chips" id="chips"></div></div>
 </div></section>
-<section class="s" id="habitos" hidden><div class="head"><h1>習慣</h1><small>Hábitos</small><small class="r" id="cuenta"></small><span class="lf"></span></div><div id="habs"></div></section>
+<section class="s" id="habitos" hidden><div class="head"><h1>習慣</h1><small>Hábitos</small><small class="r" id="cuenta"></small><button class="reg" data-a="registro" data-f="habitos">済 Registro</button><span class="lf"></span></div><div id="habs"></div></section>
 <section class="s" id="seccion" hidden><div class="head"><button class="atras" data-go="habitos" aria-label="Volver">‹</button><h1 id="secj"></h1><small id="secn"></small><button class="r hora" id="sech" data-a="dedit" aria-label="Cambiar hora"></button></div><div id="secb"></div><div id="secr"></div></section>
-<section class="s" id="pizarra" hidden><div class="head"><h1>掲示板</h1><small>Pizarra</small><span class="r"></span><span class="lf"></span></div>
+<section class="s" id="pizarra" hidden><div class="head"><h1>掲示板</h1><small>Pizarra</small><button class="reg r" data-a="registro" data-f="pizarra">済 Registro</button><span class="lf"></span></div>
  <div class="seg" id="seg"></div><div id="board"></div>
  <div class="row"><button class="big mic" data-a="voz">🎙 Dictar</button></div></section>
-<section class="s" id="cursos" hidden><div class="head"><h1>授業</h1><small>Cursos</small><span class="r"></span><span class="lf"></span></div><div class="seg" id="cseg"></div><div class="card course" id="course"></div></section>
-<section class="s" id="libros" hidden><div class="head"><h1>本棚</h1><small>Libros</small><small class="r" id="pags"></small><span class="lf"></span></div><div id="shelf"></div></section>
-<section class="s" id="reflexion" hidden><div class="head"><h1>反省</h1><small>Reflexión</small><span class="r"></span><span class="lf"></span></div>
+<section class="s" id="cursos" hidden><div class="head"><h1>授業</h1><small>Cursos</small><button class="reg r" data-a="registro" data-f="cursos">済 Registro</button><span class="lf"></span></div><div class="seg" id="cseg"></div><div class="card course" id="course"></div></section>
+<section class="s" id="libros" hidden><div class="head"><h1>本棚</h1><small>Libros</small><small class="r" id="pags"></small><button class="reg" data-a="registro" data-f="libro">済 Registro</button><span class="lf"></span></div><div id="shelf"></div></section>
+<section class="s" id="reflexion" hidden><div class="head"><h1>反省</h1><small>Reflexión</small><button class="reg r" data-a="registro" data-f="reflexion">済 Registro</button><span class="lf"></span></div>
  <canvas id="rcat" width="720" height="720" data-a="mimo"></canvas><div id="hanko"></div><div class="moods" id="moods"></div>
  <div class="washi"><textarea id="best" placeholder="Lo mejor de hoy…" aria-label="Lo mejor de hoy"></textarea><button class="mini" data-a="mic" data-for="best" aria-label="Dictar">🎙</button></div>
  <label class="ema">明日<input id="tom" placeholder="Mañana, lo primero…" autocomplete="off"></label>
  <button class="big" data-a="cerrar">🌙 Cerrar el día</button></section>
-<section class="s" id="programar" hidden><div class="head"><h1>予定</h1><small>Programar</small><span class="r"></span><span class="lf"></span></div>
+<section class="s" id="programar" hidden><div class="head"><h1>予定</h1><small>Programar</small><button class="reg r" data-a="registro" data-f="programar">済 Registro</button><span class="lf"></span></div>
  <button class="round" data-a="mic" data-for="ptxt" aria-label="Dictar">🎙</button>
  <textarea id="ptxt" placeholder="«SIGA lunes y miércoles a las 8 de la noche, 12 sesiones»" aria-label="Qué quieres programar"></textarea>
  <div class="card" id="plan"></div>
@@ -358,4 +376,4 @@ body.conrecibo #toast{bottom:160px}
 <div id="koyomi" hidden></div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script src="sync.js?v=768b32b2"></script><script src="app.js?v=768b32b2"></script><script src="scene.js?v=768b32b2"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>
+<script src="sync.js?v=ff76b01d"></script><script src="app.js?v=ff76b01d"></script><script src="scene.js?v=ff76b01d"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>

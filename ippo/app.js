@@ -147,27 +147,54 @@ function detalle(i){const r=i.kind==='h'&&S.logs().find(r=>r.Clave===i.day+'|'+i
  return L.length?`<div class="ficha quedo">${L.map(([k,v])=>`<p><b>${k}:</b> ${esc(v)}</p>`).join('')}</div>`:''}
 /* recibo: dónde quedó anotado lo que acabas de completar */
 const MIDIA='44236afd8685817798c1d05499b23e00',HABITOS='44036afd86858129a329d50b8b51c1ed',OTRA={c:['Mis clases','update'],t:['Mi pizarra','update'],p:['Mis pagos','update']};
+/* cada «Ver» abre la lista donde se agregó, en su vista, no la ficha de texto */
+const SEC={'Mi día':[MIDIA,'44236afd868581ea9798000ce5a91a60','44236afd8685811b8594000c92b709f0'],'Hábitos':[HABITOS,'44036afd868581e9a812000ccf76dc1b'],'Bitácora':['44236afd8685812984d6e71b88ecb441','44236afd86858118a108000c8c8cc757'],'Mi pizarra':['44036afd868581799c38c226459cf728'],'Mis pagos':['44036afd8685818da213c8521e3d3602'],'Mis clases':['44036afd86858134b989f907d3b388fe'],'Periódicos':['44136afd8685816eb8ede34d99f014cf']};
+const enSeccion=(n,d=TODAY)=>{const[db,v,cal]=SEC[n==='Hábitos de cada día'?'Hábitos':n]||[];if(!db)return'';const x=d!==TODAY&&cal?cal:v;return NP(db)+(x?'?v='+x:'')};
 const proxima=()=>[280,760,1300].find(m=>m>NOW2())??280;
-const enlaceDe=(u,base)=>NP(u&&!String(u).startsWith('tmp-')?u:base);
 const semanaDe=f=>{const l=S.add(f,-wd(f)),d=S.add(l,6);return`${fmt(f,{weekday:'long'})} ${D(f).getDate()} · semana del ${D(l).getDate()} al ${D(d).getDate()} de ${fmt(d,{month:'long'}).toLowerCase()}`};
-function lugares(i){const k=i.kind||'h',L=[['Mi día','La lista de hoy, con su hora','dia',enlaceDe(S.dias().find(x=>x.clave===i.clave)?.u,MIDIA)]];
- if(k==='h')L.push(['Hábitos de cada día','La casilla del día','update',enlaceDe(S.histRow(i.day)?.url,HABITOS)]);
- if(k==='h')L.push(['Bitácora',i.k==='agua'?'Tus vasos de hoy':'Minutos y lo que hiciste; suma al gráfico','log',enlaceDe(S.logs().find(r=>r.Clave===i.day+'|'+i.k)?.url,BITA)]);
- if(OTRA[k])L.push([OTRA[k][0],'Marcado como hecho',OTRA[k][1],'']);
+function lugares(i){const k=i.kind||'h',L=[['Mi día','La lista de hoy, con su hora','dia']];
+ if(k==='h')L.push(['Hábitos de cada día','La casilla del día','update']);
+ if(k==='h')L.push(['Bitácora',i.k==='agua'?'Tus vasos de hoy':'Minutos y lo que hiciste; suma al gráfico','log']);
+ if(OTRA[k])L.push([OTRA[k][0],'Marcado como hecho',OTRA[k][1]]);
  return L}
 const marca=t=>!S.on?'no':S.fallo(t)?'mal':S.pend(t)?(navigator.onLine?'va':'espera'):'ok';
 const TXT={ok:'Guardado',va:'Guardando…',espera:'Sin internet: se enviará solo',mal:'No se guardó',no:'Solo en este equipo'};
-function filas(i){return lugares(i).map(([n,d,t,u])=>{const e=marca(t);return`<a class="paso ${e==='ok'?'ok':e==='va'?'va':''}${e==='mal'?' mal':''}"${u?` href="${u}" target="_blank" rel="noopener"`:''}><i></i><span><b>${n}</b><small>${TXT[e]} · ${d}</small></span>${u?'<em>Ver</em>':''}</a>`}).join('')
+function filas(i){return lugares(i).map(([n,d,t])=>{const e=marca(t);return`<a class="paso ${e==='ok'?'ok':e==='va'?'va':''}${e==='mal'?' mal':''}" href="${enSeccion(n,i.day)}" target="_blank" rel="noopener"><i></i><span><b>${n}</b><small>${TXT[e]} · ${d}</small></span><em>Ver</em></a>`}).join('')
  +`<a class="paso" href="https://calendar.google.com/calendar/u/0/r/day/${i.day.replace(/-/g,'/')}" target="_blank" rel="noopener"><i></i><span><b>Google Calendar</b><small>Se copia solo a las ${hhmm(proxima())}</small></span><em>Ver</em></a>`}
 let RC=null,rcT=0,rcV=0;
 function quitaRecibo(){clearInterval(rcV);clearTimeout(rcT);document.getElementById('recibo')?.remove();document.body.classList.remove('conrecibo');RC=null}
 function recibo(clave,ya){quitaRecibo();RC=clave;rcT=setTimeout(()=>{const i=ditem(clave)||ya;if(!i||!i.hecho&&!ya)return;const b=document.createElement('button');b.id='recibo';b.dataset.a='donde';b.dataset.id=clave;document.body.append(b);document.body.classList.add('conrecibo');let listo=0;
  const pinta=()=>{const x=ditem(clave)||i,L=lugares(x),e=L.map(l=>marca(l[2])),n=e.filter(v=>v==='ok').length,h=`<i class="${n===L.length?'ok':e.includes('mal')?'mal':'va'}"></i><span><b>${esc(x.n)}${x.at!=null?' · '+hhmm(x.at):''}</b><small>${!S.on?TXT.no:n===L.length?'Anotado en Notion: '+L.map(l=>l[0]).join(', '):e.includes('mal')?'Algo no se guardó':e.includes('espera')?TXT.espera:'Guardando '+n+' de '+L.length+'…'}</small></span><em>Ver</em>`;if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}
   if(n===L.length&&++listo>12)quitaRecibo()};pinta();rcV=setInterval(pinta,500)},350)}
-function donde(clave){const i=ditem(clave);if(!i)return;quitaRecibo();sheet(`<h2>Dónde quedó</h2><p class="t">${esc(i.n)}${i.at!=null?' · '+hhmm(i.at):''}${i.min?' · '+i.min+' min':''}<br>${semanaDe(i.day)}</p>${detalle(i)}<div class="regi">${filas(i)}</div><button class="ghost" data-a="dedit" data-id="${esc(clave)}">Cambiar hora o minutos</button><button class="big" data-a="cerrarhoja">Listo</button>`)}
+function donde(clave){const i=ditem(clave);if(!i)return;quitaRecibo();sheet(`<h2>Dónde quedó</h2><p class="t">${esc(i.n)}${i.at!=null?' · '+hhmm(i.at):''}${i.min?' · '+i.min+' min':''}<br>${semanaDe(i.day)}</p>${detalle(i)}<div class="regi">${filas(i)}</div><button class="ghost" data-a="registro" data-f="${HABS.some(h=>h.id===i.k)?i.k:'todo'}">Ver toda mi semana</button><button class="ghost" data-a="dedit" data-id="${esc(clave)}">Cambiar hora o minutos</button><button class="big" data-a="cerrarhoja">Listo</button>`)}
+/* Mi registro: qué quedó, qué día y en qué lugar de tu Notion, sin salir de la app */
+let RG={f:'todo',w:0};
+const lun=f=>S.add(f,-wd(f));
+const REGN={todo:'Todo',habitos:'Hábitos',pizarra:'Pizarra',cursos:'Cursos',reflexion:'Reflexión',programar:'Programado'};
+const chip=(n,e='ok',d=TODAY)=>`<a class="${e}" href="${enSeccion(n,d)}" target="_blank" rel="noopener">${n}${e==='ok'?' ✓':e==='no'?'':' …'} ›</a>`;
+function delRegistro(d,f){const hoy=d===TODAY,M=t=>hoy?marca(t):S.on?'ok':'no',dias=S.dias().filter(i=>i.clave.startsWith(d+'|')),logs=S.logs(),row=S.histRow(d),out=[],habit=HABS.some(h=>h.id===f);
+ if(f==='todo'||f==='habitos'||habit)for(const h of habsOf(d)){if(habit&&h.id!==f)continue;const on=hoy?isOn(h.id):wasOn(h.id,d),l=logs.find(r=>r.Clave===d+'|'+h.id),m=dias.find(i=>i.clave===d+'|'+h.id);if(!on&&!l&&!m?.hecho)continue;
+  out.push({n:h.n,c:h.c,at:hm(m?.f),min:l?.Minutos||(on?m?.min:0),x:[l?.Tema,l?.['Usé']&&'Usé: '+l['Usé'],l?.Vasos&&l.Vasos+' de 8 vasos',l?.Resumen].filter(Boolean),w:[m?.hecho&&chip('Mi día',M('dia'),d),on&&chip('Hábitos',M('update'),d),l&&chip('Bitácora',M('log'),d)].filter(Boolean)})}
+ const T={[TIPO.t]:['pizarra','Mi pizarra'],[TIPO.b]:['pizarra','Mi pizarra'],[TIPO.p]:['pizarra','Mis pagos'],[TIPO.c]:['cursos','Mis clases']};
+ for(const i of dias){const t=T[i.tipo];if(!t||!i.hecho||!(f==='todo'||f===t[0]))continue;out.push({n:i.n,c:TC[i.tipo],at:hm(i.f),x:[],w:[chip('Mi día',M('dia'),d),chip(t[1],M('update'),d)]})}
+ if(f==='todo'||f==='reflexion'){const a=row?.['Ánimo'],b=row?.['Lo mejor de hoy'];if(a||b)out.push({n:'Reflexión',c:'#7a5bb5',x:[a,b].filter(Boolean),w:[chip('Hábitos',M('update'),d)]})}
+ /* lo que aún falta: dónde está anotado */
+ const falta=(n,c,l,t)=>out.push({n,c,falta:1,x:[],w:[chip(l,M(t),d)]});
+ if(f==='pizarra'||f==='programar'){for(const o of [...notes('quehaceres'),...notes('compras'),...notes('pagos')])if(o.f?o.f.slice(0,10)===d:hoy&&f==='pizarra')falta(o.t,TC[o.k==='p'?TIPO.p:TIPO.t],o.k==='p'?'Mis pagos':'Mi pizarra',o.k==='p'?'create':'create')}
+ if(f==='cursos'||f==='programar')for(const c of courses())for(const r of c.all)if(r.Vista!=='__YES__'&&(r['date:Fecha:start']||'').startsWith(d))falta(r.Clase,TC[TIPO.c],'Mis clases','create');
+ return out.sort((a,b)=>(a.falta||0)-(b.falta||0)||(a.at??1e4)-(b.at??1e4))}
+function registro(f=RG.f,w=RG.w){RG={f,w};const ini=S.add(lun(TODAY),w*7),dd=[...Array(7)].map((_,i)=>S.add(ini,i)),D7=dd.map(d=>delRegistro(d,f)),fin=dd[6],
+ hechos=D7.map(L=>L.filter(x=>!x.falta).length),tot=hechos.reduce((a,b)=>a+b,0),max=Math.max(1,...hechos),tit=REGN[f]||hab(f)?.n||'Todo',ver=D7.map((L,i)=>[dd[i],L]).filter(([,L])=>L.length).reverse();
+ sheet(`<h2>Mi registro · ${esc(tit)}</h2><div class="rsem"><button data-a="rsem" data-d="-1" aria-label="Semana anterior">‹</button><span><b>${w===0?'Esta semana':w===-1?'Semana pasada':w===1?'Semana que viene':'Semana'}</b><small>${D(ini).getDate()} ${fmt(ini,{month:'short'})} al ${D(fin).getDate()} ${fmt(fin,{month:'short'})} · ${tot} hecho${tot===1?'':'s'}</small></span><button data-a="rsem" data-d="1" aria-label="Semana siguiente">›</button></div>
+ <div class="rbar">${dd.map((d,i)=>`<i class="${d===TODAY?'hoy':''}" style="--h:${hechos[i]/max*100}%"><b>${hechos[i]||''}</b><u></u><s>${WJ2[i]} ${D(d).getDate()}</s></i>`).join('')}</div>
+ ${ver.map(([d,L])=>`<h3 class="rdia">${d===TODAY?'Hoy · ':''}${fmt(d,{weekday:'long'})} ${D(d).getDate()}</h3>${L.map(x=>`<div class="rg${x.falta?' falta':''}" style="--c:${x.c||'#888'}"><p><b>${esc(x.n)}</b><small>${[x.falta?'Pendiente':'',x.at!=null?hhmm(x.at):'',x.min?x.min+' min':''].filter(Boolean).join(' · ')}</small></p>${x.x.length?`<p class="rx">${x.x.map(esc).join(' · ')}</p>`:''}<p class="rw">${x.w.join('')}</p></div>`).join('')}`).join('')||'<p class="t">Nada anotado en esta semana.</p>'}
+ <p class="t">✓ = ya está en tu Notion. Toca el nombre para abrir esa lista.${S.on?'':' Ahora solo en este equipo.'}</p>
+ ${f==='todo'?'':'<button class="ghost" data-a="registro" data-f="todo">Ver todo junto</button>'}<button class="big" data-a="cerrarhoja">Listo</button>`)}
+const WJ2=['L','M','M','J','V','S','D'];
+function abreRegistro(f){quitaRecibo();registro(f,0);S.history?.();S.loadDia?.(S.add(lun(TODAY),3),4)}
 /* cualquier otra cosa que guardes: dónde quedó y un toque para verla */
-function guardado(t,id){const x={h:['Hábitos de cada día',HABITOS],t:['Mi pizarra'],p:['Mis pagos'],g:['Periódicos'],c:['Mis clases'],log:['Bitácora',BITA],note:['la página']}[t];if(!x||!id||RC||document.getElementById('recibo')||!$('veil').hidden)return;const b=document.createElement('a');b.id='recibo';b.target='_blank';b.rel='noopener';b.href=enlaceDe(id,x[1]||id);
- b.innerHTML=`<i class="ok"></i><span><b>Guardado en ${x[0]}</b><small>${semanaDe(TODAY)}</small></span><em>Ver</em>`;document.body.append(b);document.body.classList.add('conrecibo');rcT=setTimeout(quitaRecibo,6000)}
+function guardado(t,id){const n={h:'Hábitos',t:'Mi pizarra',p:'Mis pagos',c:'Mis clases',g:'Periódicos',log:'Bitácora'}[t];if(!n||!id||RC||document.getElementById('recibo')||!$('veil').hidden)return;const b=document.createElement('a');b.id='recibo';b.target='_blank';b.rel='noopener';b.href=enSeccion(n);
+ b.innerHTML=`<i class="ok"></i><span><b>Guardado en ${n}</b><small>${semanaDe(TODAY)}</small></span><em>Ver</em>`;document.body.append(b);document.body.classList.add('conrecibo');rcT=setTimeout(quitaRecibo,6000)}
 S.onSaved?.(guardado);
 /* hoja de una actividad: de dónde sale, hora y minutos */
 let ed='';const DE={h:'Es un hábito diario. Su hora la pones tú.',c:'Viene de «Mis clases» en Notion.',t:'Viene de tu pizarra de quehaceres.',p:'Viene de tus pagos.',g:'Viene de tu Google Calendar.'};
@@ -190,7 +217,7 @@ const em=h=>h.replace(/(<(?:textarea|option|title)\b[^>]*>[^<]*)|>([^<]+)/g,(m,n
 const put=(id,html)=>{const e=$(id);if(e._h!==html){e._h=html;e.innerHTML=em(html);return true}};
 const R={
 inicio(){const h=new Date().getHours(),run=T?.end?agenda().find(i=>i.k===T.id):null,x=run||next(),b=notes('compras').length,q=notes('quehaceres').filter(o=>!o.f||days(o.f)<=1).length,c=sessionToday()||courses().find(c=>c.cur)||courses()[0];
- const ir=x&&(x.kind==='h'?`data-a="focus" data-id="${x.k}"`:x.kind==='c'?`data-go="cursos" data-cid="${x.c.id}"`:`data-a="dedit" data-id="${esc(x.clave)}"`),md='<button class="md" data-a="dia">Mi día ›</button>';
+ const ir=x&&(x.kind==='h'?`data-a="focus" data-id="${x.k}"`:x.kind==='c'?`data-go="cursos" data-cid="${x.c.id}"`:`data-a="dedit" data-id="${esc(x.clave)}"`),md='<span class="mds"><button class="md" data-a="dia">Mi día ›</button><button class="md" data-a="registro" data-f="todo">Registro ›</button></span>';
  put('ahora',(x?`<div class="now"><button class="nw" ${ir}>${x.h?`<img src="img/room/card-${x.h.room}${HAT}.webp" alt="">`:`<i style="background:${TC[x.tipo]||'var(--ai)'}">${x.kind==='c'?x.c.k[0]:x.tipo.split(' ')[0]}</i>`}<span><small>${run?'En curso':x.at==null?'Cuando puedas':(x.at<=NOW2()?'Ahora':'Sigue')+' · '+hhmm(x.at)}${x.min?' · '+durT(x.min):''}</small><b>${esc(x.n)}</b><small>${esc(x.tipo)}</small></span></button>${md}</div><button class="big" ${ir}${x.kind==='h'&&x.k!=='sueno'&&!run?' data-ya="1"':''}>${run?'Seguir':x.kind==='h'||x.kind==='c'?'Empezar':'Abrir'}</button>`:`<div class="now"><button class="nw" data-a="dia"><i>済</i><span><b>Todo cumplido</b><small>Descansa, te lo ganaste</small></span></button>${md}</div>`)+(h>=19?'<button class="ghost" data-go="reflexion">🌙 Cerrar el día</button>':''));
  put('chips',[['pizarra','🛒 '+b,'compras','data-list="compras"'],['pizarra','🧹 '+q,'quehaceres','data-list="quehaceres"'],['cursos','📚 '+esc(c.n),'sesión '+c.num,`data-cid="${c.id}"`]].map(([v,t,s,d])=>`<button class="card" data-go="${v}" ${d}><b>${t}</b>${s}</button>`).join(''));
  $('gear').classList.toggle('bad',!S.on||S.status==='key'||(S.on&&S.waiting>0));sceneNow()},
@@ -480,14 +507,14 @@ function seccion(){const x=hab(sec);if(!x)return go('habitos');const id=sec,g=id
  ${g?ejercicios():''}
  ${r?`<a class="tip" href="${esc(k)}" target="_blank" rel="noopener"><b>✨ Para mejorar</b>${esc([r.Mejorar,r['Recomendación']].filter(Boolean).join(' '))}</a>`:''}
  <div class="apps">${appsOf(id).map(([i,n,u,d])=>`<div class="ap"><a href="${esc(u)}" target="_blank" rel="noopener" data-a="app" data-n="${esc(n)}">${icono(i)}<span><b>${esc(n)}</b>${d?`<small>${esc(d)}</small>`:''}</span></a><button data-a="usa" data-n="${esc(n)}" aria-pressed="${U.includes(n)}" aria-label="Hoy usé ${esc(n)}">✓</button></div>`).join('')}<button class="mas" data-a="masapp">＋ Añadir una app o canal</button></div>${progreso(id)}`);
- put('secr',`<div class="grab"><button data-a="foto" data-src="galeria" data-page="bit:${id}" aria-label="Galería">🖼</button><button class="hab" data-a="contar">🎙 Cuéntame</button><button class="ok" data-a="listo" aria-pressed="${on}" aria-label="Terminé">${on?'済':'✓'}</button></div><a class="bit" href="${NP(BITA)}" target="_blank" rel="noopener">${c.v||c.f?`Hoy: ${[c.v&&c.v+(c.v>1?' notas':' nota'),c.f&&c.f+(c.f>1?' fotos':' foto')].filter(Boolean).join(' y ')} · `:''}Ver mi bitácora en Notion ›</a>`);pinta()}
+ put('secr',`<div class="grab"><button data-a="foto" data-src="galeria" data-page="bit:${id}" aria-label="Galería">🖼</button><button class="hab" data-a="contar">🎙 Cuéntame</button><button class="ok" data-a="listo" aria-pressed="${on}" aria-label="Terminé">${on?'済':'✓'}</button></div><button class="bit" data-a="registro" data-f="${id}">${c.v||c.f?`Hoy: ${[c.v&&c.v+(c.v>1?' notas':' nota'),c.f&&c.f+(c.f>1?' fotos':' foto')].filter(Boolean).join(' y ')} · `:''}Ver mi registro ›</button>`);pinta()}
 function openSec(id,ya){if(!$('koyomi').hidden)closeCal();if(!$('veil').hidden)close();sec=id;set('sec',id);if(ya&&!(T?.id===id&&T.end)){if(T?.id!==id)T=nuevoT(id);corre()}go('seccion')}
 /* lo registrado de una actividad: 14 días */
 function progreso(id){const L=S.logs().filter(r=>(r.Clave||'').endsWith('|'+id));const dias=[...Array(14)].map((_,i)=>plus(i-13)),m=dias.map(d=>L.find(r=>r.Clave===d+'|'+id)),max=Math.max(1,...m.map(r=>r?.Minutos||0)),tot=m.reduce((a,r)=>a+(r?.Minutos||0),0),u=[...L].sort((a,b)=>b.Clave.localeCompare(a.Clave)).find(r=>r.Resumen);
- return`<div class="card prg"><header><b>Mi progreso</b><small>${m.filter(Boolean).length} de 14 días${tot?' · '+tot+' min':''}</small></header><div class="barras">${m.map((r,i)=>`<i class="${r?'si':''}" style="--h:${r?Math.max(18,(r.Minutos||0)/max*100):8}%"><u></u><s>${D(dias[i]).getDate()}</s></i>`).join('')}</div>${u?`<a href="${esc(NP(u.url))}" target="_blank" rel="noopener"><small>${esc(u.Clave.slice(8,10))}/${esc(u.Clave.slice(5,7))} · ${esc(u.Estado||'')}</small>${esc(u.Resumen)}</a>`:''}</div>`}
+ return`<div class="card prg"><header><b>Mi progreso</b><small>${m.filter(Boolean).length} de 14 días${tot?' · '+tot+' min':''}</small></header><div class="barras">${m.map((r,i)=>`<i class="${r?'si':''}" style="--h:${r?Math.max(18,(r.Minutos||0)/max*100):8}%"><u></u><s>${D(dias[i]).getDate()}</s></i>`).join('')}</div>${u?`<button class="ult" data-a="registro" data-f="${id}"><small>${esc(u.Clave.slice(8,10))}/${esc(u.Clave.slice(5,7))} · ${esc(u.Estado||'')}</small>${esc(u.Resumen)}</button>`:''}</div>`}
 async function fichaLista(x,texto){const paso=(n,t,d)=>`<p class="paso ${n}"><i></i><span><b>${t}</b>${d?`<small>${d}</small>`:''}</span></p>`;
  const pinta=(o,j)=>{const e=$('regi');if(!e)return;e.innerHTML=paso('ok','Tus palabras están en Notion','Bitácora, ficha de hoy')+(o==='va'?paso('va','Ordenando lo que contaste…'):j?paso('ok','Ordenado')+`<div class="ficha"><h3>${esc(j.resumen)}</h3><ul>${j.hice.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>${j.mejorar?`<p><b>Para mejorar</b>${esc(j.mejorar)}</p>`:''}</div>`:paso('','Se ordenará solo más tarde'))+paso('','Claude completa la ficha','Fotos y correcciones: 4:40, 12:40 y 21:40')};
- sheet(`<h2>Guardado</h2><div id="regi"></div><a class="big ver" href="${NP(BITA)}" target="_blank" rel="noopener">Ver mi bitácora en Notion</a><button class="ghost" data-a="cerrarhoja">Listo</button>`);pinta('va');
+ sheet(`<h2>Guardado</h2><div id="regi"></div><button class="big" data-a="registro" data-f="${sec}">Ver dónde quedó</button><button class="ghost" data-a="cerrarhoja">Listo</button>`);pinta('va');
  let j=null;try{S.log(x,texto);j=await S.ordenar(x)}catch(e){}pinta('fin',j&&j.resumen?j:null);render()}
 function contar(){sheet(`<h2>Cuéntame</h2><button class="round" data-a="mic" data-for="txt" aria-label="Hablar">🎙</button><textarea id="txt" class="cuenta" placeholder="${esc(CUENTA[sec])}">${esc(borrador(sec))}</textarea><p class="t">El mismo botón empieza y termina.</p><button class="big" data-a="contado">Guardar en mi Notion</button>`);}
 
@@ -535,7 +562,7 @@ document.addEventListener('click',e=>{if(e.target.id==='veil')return close();if(
  app(){usar(d.n,true);if(sec!=='sueno'&&!isOn(sec)&&!T){T=nuevoT(sec);corre()}render()},
  usa(){usar(d.n,t.getAttribute('aria-pressed')!=='true');render()},
  masapp(){sheet('<h2>Añadir a esta sección</h2><p class="t">Una app, un canal o un video que te sirva.</p><form class="set" id="af"><input id="an" placeholder="Nombre" maxlength="24"><input id="au" type="url" placeholder="Pega el enlace"><button class="big" style="display:block;text-align:center">Añadir</button></form>')},
- contado(){const x=$('txt').value.trim();if(!x)return toast('Primero cuéntame algo');sube(sec,'v');set('borrador',null);fichaLista(ficha(sec),x)},cerrarhoja(){close();render()},musc(){musc=d.m;render()},
+ contado(){const x=$('txt').value.trim();if(!x)return toast('Primero cuéntame algo');sube(sec,'v');set('borrador',null);fichaLista(ficha(sec),x)},cerrarhoja(){close();render()},registro(){abreRegistro(d.f)},rsem(){registro(RG.f,RG.w+ +d.d);S.loadDia?.(S.add(lun(TODAY),RG.w*7+3),4)},musc(){musc=d.m;render()},
  play(){const b=$('sheet').querySelector('[data-a=play]');clearInterval(timer);if(T.end){pausa();b.textContent='▶ Seguir'}else{corre();timer=setInterval(clk,250);b.textContent='❚❚ Pausa'}clk()},
  listo(){if(view==='seccion'&&!$('clk')){if(sec==='sueno'){const on=!isOn(sec);mark(sec,on,t,{ya:1});if(on){S.log({...ficha(sec),min:Math.min(dormiria(),420)});toast('Descansa. おやすみ 🌙')}return render()}if(T?.id!==sec)T=nuevoT(sec)}paso();report()},guardar(){saveReport(t)},
  tick(){const id=d.id,on=!isOn(id);if(id==='agua')set('agua-'+TODAY,on?8:0);const c=t.closest('.h');mark(id,on,t);render();if(on)$('habs').children[HABS.findIndex(h=>h.id===id)]?.classList.add('pop')},
