@@ -123,7 +123,9 @@ async function bitacora(b) {
   if (!/^\d{4}-\d\d-\d\d\|[a-z]+$/.test(b.clave || '')) return { error: 'Falta la actividad' };
   const texto = String(b.texto || '').trim().slice(0, 15000), envio = String(b.envio || '').slice(0, 60);
   let r = (await query('b', { property: 'Clave', rich_text: { equals: b.clave } }))[0];
-  const lista = r && r.Estado === '✨ Ordenado', p = { Actividad: b.act || null, Usé: b.usa || '', ...(lista ? {} : { Nombre: b.n || 'Actividad', Tema: b.tema || '' }), ...(b.min ? { Minutos: b.min } : {}) };
+  const lista = r && r.Estado === '✨ Ordenado', p = { Actividad: b.act || null, Usé: b.usa || '', ...(lista ? {} : { Nombre: b.n || 'Actividad', Tema: b.tema || '' }), ...(b.min ? { Minutos: b.min } : {}), ...(b.vasos != null ? { Vasos: +b.vasos } : {}) };
+  // cada ficha queda dentro de su día en «Hábitos de cada día»
+  if (!r?.['Día']?.length) { const d = (await query('h', { property: 'Fecha', date: { equals: b.clave.slice(0, 10) } }).catch(() => []))[0]; if (d) p['Día'] = [d.url]; }
   if (!r) {
     const page = await notion('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: DS.b }, properties: await props('b', { ...p, Clave: b.clave, 'date:Fecha:start': b.clave.slice(0, 10), Estado: '📝 Registrado' }), children: [{ object: 'block', type: 'heading_3', heading_3: { rich_text: [{ text: { content: '🎙 Mis palabras y fotos' } }] } }] });
     r = { url: page.id };

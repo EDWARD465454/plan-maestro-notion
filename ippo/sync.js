@@ -46,19 +46,20 @@ function push(op){
 const needsNew=o=>o.type==='note'||o.table==='c';
 const canSend=o=>!(needsNew(o)&&!state.v2)&&!(o.type==='dia'&&!state.v3)&&!(o.type==='log'&&!state.v4)&&!String(o.id||'').startsWith('tmp-');
 const rowOf=async date=>{const s=await call('/state?today='+date),id=(s.h.find(r=>(r['date:Fecha:start']||'').startsWith(date))||{}).url;if(!id)throw new Error('No encontré la fila del día');return id};
+const FALLOS=new Set();
 async function flush(){if(!cfg||busy||!navigator.onLine||!queue.some(canSend))return;busy=true;let op;
- const drop=()=>{queue.splice(queue.indexOf(op),1);save()};
+ const drop=()=>{queue.splice(queue.indexOf(op),1);save()},mal=()=>FALLOS.add(op.type);
  try{while(op=queue.find(canSend)){op.sending=true;
   if(op.type==='note'){try{await call('/nota',{page_id:op.id==='hoy'?await rowOf(op.date):op.id,text:op.text})}catch(e){if(e.status===400||e.status===403){drop();continue}throw e}}
-  else if(op.type==='dia'){const L=Object.values(op.items);for(let i=0;i<L.length;i+=12){try{await call('/dia',{items:L.slice(i,i+12)})}catch(e){if(e.status!==400)throw e}}putDia(L)}
-  else if(op.type==='log'){op.tried=true;save();try{await call('/bitacora',{...op.data,texto:op.texto,envio:op.envio})}catch(e){if(e.status!==400)throw e}}
+  else if(op.type==='dia'){const L=Object.values(op.items);for(let i=0;i<L.length;i+=12){try{await call('/dia',{items:L.slice(i,i+12)})}catch(e){if(e.status!==400)throw e;mal()}}putDia(L)}
+  else if(op.type==='log'){op.tried=true;save();try{await call('/bitacora',{...op.data,texto:op.texto,envio:op.envio})}catch(e){if(e.status!==400)throw e;mal()}}
   else if(op.type==='create'){
    /* si un intento anterior llegó a Notion, no se crea dos veces */
    let id=null;if(op.tried){const j=op.kind==='g'?await call('/gestion'):op.kind==='c'?await call('/cursos'):await call('/state?today='+today());const l=j[op.kind]||[];const title={t:'Qué',p:'Pago',g:'Periódico',c:'Clase'}[op.kind],date=op.kind==='p'?'date:Fecha límite:start':'date:Fecha:start';id=l.find(r=>r[title]===op.props[title]&&(r[date]||'').slice(0,10)===(op.props[date]||'').slice(0,10))?.url}
    op.tried=true;save();if(!id)id=(await call('/create',{kind:op.kind,props:op.props})).id;
    (state[op.table]||(state[op.table]=[])).push({url:id,...op.props});real[op.tmp]=id;queue.forEach(o=>{if(o.id===op.tmp)o.id=id})}
   else{const id=op.id==='hoy'?await rowOf(op.date):op.id;
-   try{await call('/update',{page_id:id,props:op.props})}catch(e){if(e.status===400||e.status===403){drop();continue}throw e}
+   try{await call('/update',{page_id:id,props:op.props})}catch(e){if(e.status===400||e.status===403){mal();drop();continue}throw e}
    const r=(state[op.table]||[]).find(x=>x.url===id);if(r)Object.assign(r,op.props)}
   drop()}
   status='ok'}
@@ -99,6 +100,7 @@ const todayUpdate=props=>push({type:'update',table:'h',id:'hoy',date:today(),pro
 
 window.ippoSync={
  get on(){return!!cfg},get url(){return cfg?.url||''},get status(){return status},get pending(){return queue.filter(canSend).length},get waiting(){return state.v2?0:queue.filter(needsNew).length},get v2(){return!!state.v2},get hist(){return state.hist||[]},get key(){return cfg?.key||''},
+ pend:t=>queue.some(o=>o.type===t),fallo:t=>FALLOS.has(t),
  today,add,rows,habitRow,COL,MOOD,onChange:f=>subs.push(f),pull,history,
  histRow:d=>{const r=rows('h').find(x=>(x['date:Fecha:start']||'').startsWith(d));return r||(state.hist||[]).find(x=>(x['date:Fecha:start']||'').startsWith(d))},
  habit(id,on){const c=COL[id];if(!c)return;const p={[c]:on?'__YES__':'__NO__'};if(id==='libro')p['📖 Leer']=p[c];todayUpdate(p)},

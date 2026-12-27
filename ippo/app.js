@@ -20,8 +20,8 @@ function lanterns(){if(still)return;for(let i=0;i<9;i++){const e=new Image;e.src
 /* ---------- hábitos ---------- */
 const odd=Math.floor(D(TODAY)/864e5)%2;
 const GPT={ingles:'https://chatgpt.com/g/g-p-6a6f91ebb63c819198e653f2c614225a-profesor-de-ingles/project',japones:'https://chatgpt.com/g/g-p-6b2ecedd291c8191be21ba4b24bc2a46-profesor-de-japones/project'};
-const LANG=odd?{id:'ingles',j:'英語',n:'Inglés',links:[['💬','Tu profesor',GPT.ingles],['🗣️','YouGlish','https://youglish.com/'],['▶️','Lucy',YT+'@EnglishwithLucy'],['🦉','Duolingo',store('com.duolingo','570060128')]]}
- :{id:'japones',j:'日本語',n:'Japonés',links:[['💬','Tu profesor',GPT.japones],['🌸','renshuu',store('com.renshuu.renshuu_org','1542730063')],['▶️','Misa',YT+'@JapaneseAmmowithMisa'],['🦉','Duolingo',store('com.duolingo','570060128')]]};
+const LANG=odd?{id:'ingles',j:'英語',n:'Inglés',links:[['profesor','Tu profesor',GPT.ingles],['youglish','YouGlish','https://youglish.com/'],['youtube','Lucy',YT+'@EnglishwithLucy'],['duolingo','Duolingo',store('com.duolingo','570060128')]]}
+ :{id:'japones',j:'日本語',n:'Japonés',links:[['profesor','Tu profesor',GPT.japones],['renshuu','renshuu',store('com.renshuu.renshuu_org','1542730063')],['youtube','Misa',YT+'@JapaneseAmmowithMisa'],['duolingo','Duolingo',store('com.duolingo','570060128')]]};
 /* rutina que avanza sola: cada día con ejercicio marcado en Notion pasa a la sesión siguiente */
 const GYM=[['Pecho y tríceps',[['Press de pecho','Chest press machine'],['Aperturas','Pec deck fly'],['Tríceps polea','Triceps pushdown']]],['Espalda y bíceps',[['Jalón al pecho','Lat pulldown'],['Remo sentado','Seated cable row'],['Curl','Preacher curl machine']]],['Piernas',[['Prensa','Leg press'],['Extensión','Leg extension'],['Curl femoral','Leg curl']]],['Hombros y abdomen',[['Press hombro','Shoulder press machine'],['Laterales','Lateral raise'],['Plancha','Plank']]]];
 /* en casa, sin máquinas: silla, mochila con peso y tu propio cuerpo. Es lo de siempre; el gym se elige solo el día que va */
@@ -31,7 +31,7 @@ const gymN=()=>{const m=new Map;for(const r of[...(S.hist||[]),...S.rows('h')])m
 const PAPERS=[{n:'Folio',url:'https://proclus381.github.io/folio/'}]; /* sus periódicos en PDF viven en Folio, no en páginas web */
 const HABS=[
  {id:'gym',j:'運動',n:'Ejercicio',min:60,at:'05:00',room:'gym',c:'#d0562f',e:'🏋️',ask:'¿Qué hiciste? (opcional)'},
- {id:'espiritu',j:'心',n:'Espíritu',min:10,at:'06:30',room:'mente',c:'#3f8f68',e:'🙏',ask:'¿Qué te llevas? (opcional)',links:[['biblia','Biblia',store('com.sirma.mobile.bible.android','282935706'),'Con audio'],['🎵','Alabanza',yts('alabanza y adoración')],['🪷','Meditar',yts('meditación guiada 10 minutos español')]]},
+ {id:'espiritu',j:'心',n:'Espíritu',min:10,at:'06:30',room:'mente',c:'#3f8f68',e:'🙏',ask:'¿Qué te llevas? (opcional)',links:[['biblia','Biblia',store('com.sirma.mobile.bible.android','282935706'),'Con audio'],['alabanza','Alabanza',yts('alabanza y adoración')],['meditar','Meditar',yts('meditación guiada 10 minutos español')]]},
  {...LANG,min:15,at:'13:00',room:LANG.id,c:'#3f68d8',e:'🗣️',ask:'¿Qué practicaste? (opcional)'},
  {id:'gestion',j:'情報',n:'Periódicos',min:15,at:'18:00',room:'gestion',c:'#b0851f',e:'📰',ask:'¿Qué aprendiste? (opcional)',links:[]},
  {id:'libro',j:'読書',n:'Lectura',min:30,at:'21:00',room:'libro',c:'#9a6030',e:'📕',ask:'«Leí 54 páginas»',links:[['📚','Mis libros',WEB+'biblioteca.html']]},
@@ -49,7 +49,7 @@ const rutina=()=>(enGym()?GYM:CASA)[(gymN()-1)%4];
 const isOn=id=>S.habitRow()?.[S.COL[id]]==='__YES__',wasOn=(id,d)=>S.histRow(d)?.[S.COL[id]]==='__YES__';
 const water=()=>isOn('agua')?8:Math.min(7,get('agua-'+TODAY,0));
 const allDone=()=>HABS.every(h=>isOn(h.id));
-function mark(id,on,el,o){S.habit(id,on);stamp(id,on,o);if(on){if(allDone()){toast('¡完璧! Día completo 🎉');window.ippo3d?.cheer()}else window.ippo3d?.jump()}}
+function mark(id,on,el,o){S.habit(id,on);stamp(id,on,o);if(id==='agua'&&!o?.ya)anotaAgua(on?8:0);if(on&&id!=='agua'&&S.on&&!o?.ya)S.log({...ficha(id),min:o?.min||agenda().find(i=>i.k===id)?.min});if(on)recibo(TODAY+'|'+id);else quitaRecibo();if(on){if(allDone()){toast('¡完璧! Día completo 🎉');window.ippo3d?.cheer()}else window.ippo3d?.jump()}}
 
 /* ---------- cursos: Mis cursos y Mis clases ---------- */
 const KJ={SIAF:'財',SIGA:'管',SEACE:'契','Invierte.pe':'投','Gestión pública':'公',SAP:'企'};
@@ -95,8 +95,10 @@ function agenda(day=TODAY){const st=new Map(S.dias().filter(i=>i.clave.startsWit
 const rowOfDia=(i,o={})=>({clave:i.clave,n:i.n,tipo:i.tipo,f:i.f,min:i.min,hecho:i.hecho,...o});
 /* al marcar algo queda la hora real; si fue por error y se desmarca, vuelve a su hora */
 const nowStart=min=>stampOf(TODAY,Math.max(0,NOW2()-(min||0)));
+/* si su hora programada ya pasó, al marcarlo se anota esa hora (ejercicio de las 5 marcado a las 11 = 5:00) */
+const horaHecho=i=>i.at!=null&&i.at<=NOW2()?i.f:nowStart();
 function stamp(k,on,o={}){const i=agenda().find(i=>i.k===k);if(!i||k.includes('tmp-'))return;const h=i.h&&hAt(i.h);
- S.saveDia([rowOfDia(i,{hecho:on,min:o.min||i.min,f:!i.h&&!on?i.f:on?(o.f||(k==='agua'||k==='sueno'?i.f:nowStart(o.min))):h==null?TODAY:stampOf(TODAY,h)})])}
+ S.saveDia([rowOfDia(i,{hecho:on,min:o.min||i.min,f:!i.h&&!on?i.f:on?(o.f||(k==='agua'||k==='sueno'?i.f:o.min==null?horaHecho(i):nowStart(o.min))):h==null?TODAY:stampOf(TODAY,h)})])}
 /* la primera vez del día, y cuando algo cambió en Notion, la lista completa queda anotada en «Mi día» */
 const eq=(a,b)=>String(a||'').length>10&&String(b||'').length>10?Date.parse(a)===Date.parse(b):(a||'')===(b||'');
 let sdT=0;const wait={};
@@ -105,8 +107,9 @@ function syncDia(){clearTimeout(sdT);sdT=setTimeout(()=>{if(!S.on||!S.diaOk||S.t
   if(!!s.hecho!==!!i.hecho){wait[i.clave]??=Date.now();if(Date.now()-wait[i.clave]<9e4)return false}delete wait[i.clave];
   return!!s.hecho!==!!i.hecho||s.n!==i.n||!eq(s.f,i.f)||(s.min??null)!==(i.min??null)}).map(i=>rowOfDia(i)))},4000)}
 /* marcar desde la lista: cambia también su origen (hábito, sesión, quehacer o pago) */
-function setHecho(i,on,f){if(i.kind==='b'||i.day>TODAY)return;const at=on?(f||(i.day===TODAY?nowStart():i.f)):null;
+function setHecho(i,on,f){if(i.kind==='b'||i.day>TODAY)return;const at=on?(f||(i.day===TODAY?horaHecho(i):i.f)):null;
  if(i.kind==='h'&&i.day===TODAY){if(i.k==='agua')set('agua-'+TODAY,on?8:0);return mark(i.k,on,null,i.k==='sueno'?{}:{f:at,min:i.min})}
+ if(on)recibo(i.clave,i);else quitaRecibo();
  if(i.kind==='h')S.habitOn(i.k,on,i.day);else if(i.kind==='c')S.setClass(i.url,{Vista:on?'__YES__':'__NO__'});else if(i.kind==='t'||i.kind==='p')S.check(i.kind,i.row||{url:i.url},on);
  S.saveDia([rowOfDia(i,{hecho:on,f:at||i.f})])}
 /* cambiar hora o duración: si nació en «Mis clases» o «Mis pendientes», allá cambia también */
@@ -134,6 +137,30 @@ function reorder(m,prev,after){const next=after.find(x=>x?.at!=null);let at=prev
  let t=at;for(const x of after){if(x?.at==null)break;if(x.at>t)break;t+=5;if(t>1439)break;setHora(x,t)}toast(`${m.n} · ${hhmm(at)}`)}
 /* el ejercicio de ese día: en casa o en el gym */
 const lugar=g=>`<div class="seg lug"><button data-a="lugar" data-g="" aria-pressed="${!g}">🏠 En casa</button><button data-a="lugar" data-g="1" aria-pressed="${!!g}">🏋️ Voy al gym</button></div>`;
+/* cada vaso queda contado en la Bitácora */
+function anotaAgua(n){if(S.on)S.log({...ficha('agua'),n:`Agua: ${n} de 8 vasos`,vasos:n})}
+/* lo que quedó escrito de esa actividad */
+function detalle(i){const r=i.kind==='h'&&S.logs().find(r=>r.Clave===i.day+'|'+i.k);if(!r)return'';
+ const L=[r.Tema&&['Tema',r.Tema],r['Usé']&&['Usaste',r['Usé']],r.Minutos&&['Minutos',r.Minutos],r.Vasos&&['Vasos',r.Vasos+' de 8'],r.Resumen&&['Resumen',r.Resumen]].filter(Boolean);
+ return L.length?`<div class="ficha quedo">${L.map(([k,v])=>`<p><b>${k}:</b> ${esc(v)}</p>`).join('')}</div>`:''}
+/* recibo: dónde quedó anotado lo que acabas de completar */
+const MIDIA='44236afd868581bca2c8c0f6d8f1ba2e',HABITOS='44036afd868581678fcd000bf9fd3210',OTRA={c:['Mis clases','update'],t:['Mi pizarra','update'],p:['Mis pagos','update']};
+const proxima=()=>[280,760,1300].find(m=>m>NOW2())??280;
+function lugares(i){const k=i.kind||'h',L=[['Mi día','La lista de hoy, con su hora','dia',NP(MIDIA)]];
+ if(k==='h')L.push(['Hábitos de cada día','La casilla de hoy','update',NP(HABITOS)]);
+ if(k==='h')L.push(['Bitácora',i.k==='agua'?'Tus vasos de hoy':'Minutos y lo que hiciste; suma al gráfico','log',NP(BITA)]);
+ if(OTRA[k])L.push([OTRA[k][0],'Marcado como hecho',OTRA[k][1],'']);
+ return L}
+const marca=t=>!S.on?'no':S.fallo(t)?'mal':S.pend(t)?(navigator.onLine?'va':'espera'):'ok';
+const TXT={ok:'Guardado',va:'Guardando…',espera:'Sin internet: se enviará solo',mal:'No se guardó',no:'Solo en este equipo'};
+function filas(i){return lugares(i).map(([n,d,t,u])=>{const e=marca(t);return`<a class="paso ${e==='ok'?'ok':e==='va'?'va':''}${e==='mal'?' mal':''}"${u?` href="${u}" target="_blank" rel="noopener"`:''}><i></i><span><b>${n}</b><small>${TXT[e]} · ${d}</small></span>${u?'<em>Ver</em>':''}</a>`}).join('')
+ +`<a class="paso" href="https://calendar.google.com/calendar/r/day/${i.day.replace(/-/g,'/')}" target="_blank" rel="noopener"><i></i><span><b>Google Calendar</b><small>Se copia solo a las ${hhmm(proxima())}</small></span><em>Ver</em></a>`}
+let RC=null,rcT=0,rcV=0;
+function quitaRecibo(){clearInterval(rcV);clearTimeout(rcT);document.getElementById('recibo')?.remove();document.body.classList.remove('conrecibo');RC=null}
+function recibo(clave,ya){quitaRecibo();RC=clave;rcT=setTimeout(()=>{const i=ditem(clave)||ya;if(!i||!i.hecho&&!ya)return;const b=document.createElement('button');b.id='recibo';b.dataset.a='donde';b.dataset.id=clave;document.body.append(b);document.body.classList.add('conrecibo');let listo=0;
+ const pinta=()=>{const x=ditem(clave)||i,L=lugares(x),e=L.map(l=>marca(l[2])),n=e.filter(v=>v==='ok').length,h=`<i class="${n===L.length?'ok':e.includes('mal')?'mal':'va'}"></i><span><b>${esc(x.n)}${x.at!=null?' · '+hhmm(x.at):''}</b><small>${!S.on?TXT.no:n===L.length?'Anotado en Notion: '+L.map(l=>l[0]).join(', '):e.includes('mal')?'Algo no se guardó':e.includes('espera')?TXT.espera:'Guardando '+n+' de '+L.length+'…'}</small></span><em>Ver</em>`;if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}
+  if(n===L.length&&++listo>12)quitaRecibo()};pinta();rcV=setInterval(pinta,500)},350)}
+function donde(clave){const i=ditem(clave);if(!i)return;quitaRecibo();sheet(`<h2>Dónde quedó</h2><p class="t">${esc(i.n)}${i.at!=null?' · '+hhmm(i.at):''}${i.min?' · '+i.min+' min':''}</p>${detalle(i)}<div class="regi">${filas(i)}</div><button class="ghost" data-a="dedit" data-id="${esc(clave)}">Cambiar hora o minutos</button><button class="big" data-a="cerrarhoja">Listo</button>`)}
 /* hoja de una actividad: de dónde sale, hora y minutos */
 let ed='';const DE={h:'Es un hábito diario. Su hora la pones tú.',c:'Viene de «Mis clases» en Notion.',t:'Viene de tu pizarra de quehaceres.',p:'Viene de tus pagos.',g:'Viene de tu Google Calendar.'};
 function editDia(){const i=ditem(ed);if(!i)return close();const b=i.h&&baseOf(i.k),siempre=i.h&&i.at!=null&&hAt(i.h)===i.at&&hMin(i.h)===i.min;
@@ -142,6 +169,7 @@ function editDia(){const i=ditem(ed);if(!i)return close();const b=i.h&&baseOf(i.
  ${i.k==='agua'?'':`<div class="stp"><button data-a="dm5" data-d="-5" aria-label="5 minutos menos">−</button><label><b>${i.min||'—'}</b><small>minutos</small></label><button data-a="dm5" data-d="5" aria-label="5 minutos más">＋</button></div>`}
  ${i.h&&i.at!=null?`<button class="ghost" data-a="dsiempre" aria-pressed="${!!siempre}">${siempre?'✓ Así todos los días':'Repetir así todos los días'}</button>`:''}
  ${i.hecho||i.day!==TODAY||i.k==='agua'?'':i.kind==='h'?`<button class="big" data-a="focus" data-id="${i.k}">Ir a ${esc(i.n)}</button>`:i.kind==='c'?`<button class="big" data-go="cursos" data-cid="${i.c?.id||''}">Abrir la sesión</button>`:''}
+ ${i.hecho?`<button class="ghost" data-a="donde" data-id="${esc(i.clave)}">📋 Ver dónde quedó guardado</button>`:''}
  ${i.day>TODAY?'':`<button class="${i.hecho||i.kind==='h'||i.kind==='c'?'ghost':'big'}" data-a="dhecho">${i.hecho?'Quitar de hechos':'✓ Ya lo hice'}</button>`}`)}
 
 /* ---------- pantallas ---------- */
@@ -187,7 +215,7 @@ const ORDER=['inicio','habitos','pizarra','cursos','libros','reflexion','program
 const NAV=[['inicio','家','Inicio'],['habitos','習','Hábitos'],['pizarra','板','Pizarra'],['cursos','授','Cursos'],['libros','本','Libros'],['reflexion','省','Reflexión'],['programar','予','Programar']];
 $('nav').innerHTML=NAV.map(([v,j,n])=>`<button data-go="${v}"><b>${j}</b>${n}</button>`).join('');
 const lugarDe=v=>v==='seccion'?1.5:ORDER.indexOf(v);
-function go(v){const d=lugarDe(v)-lugarDe(view);rec?.stop();view=v;document.body.dataset.view=v;const el=$(v);el.classList.remove('in-l','in-r');el.style.animation='';document.querySelectorAll('.s').forEach(s=>s.hidden=s.id!==v);if(d){void el.offsetWidth;el.classList.add(d>0?'in-l':'in-r')}
+function go(v){const d=lugarDe(v)-lugarDe(view);rec?.stop();view=v;document.body.classList.remove('quieto');clearTimeout(go.q);go.q=setTimeout(()=>document.body.classList.add('quieto'),650);document.body.dataset.view=v;const el=$(v);el.classList.remove('in-l','in-r');el.style.animation='';document.querySelectorAll('.s').forEach(s=>s.hidden=s.id!==v);if(d){void el.offsetWidth;el.classList.add(d>0?'in-l':'in-r')}
  document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.go===(v==='seccion'?'habitos':v))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(v!=='reflexion'&&$('veil').hidden)stopRoom();render()}
 
 /* gato grande de cada cuarto: turna tres actividades */
@@ -244,38 +272,44 @@ let rec=null;
 function dictate(btn,area){if(rec)return rec.stop();
  if(S.on&&navigator.onLine&&window.MediaRecorder&&navigator.mediaDevices?.getUserMedia)return grabar(btn,area);
  dictaNav(btn,area)}
+/* un solo botón: Empezar → Terminar. Se ve (y vibra) cuándo está grabando y cuándo se apagó */
+function micUI(b,e){b.dataset.o??=b.innerHTML;b.classList.toggle('rec',e==='on');b.classList.toggle('espera',e==='abre'||e==='fin');b.setAttribute('aria-pressed',e==='on');b.innerHTML={abre:'Abriendo…',on:'<s></s>Terminar',fin:'Escribiendo…'}[e]||b.dataset.o}
+function apagado(p,t='Micrófono apagado ✓'){p.dataset.e='off';p.querySelector('b').textContent=t;p.querySelector('.ondas')?.remove();setTimeout(()=>p.remove(),3500)}
 function panelVoz(btn,area){document.querySelectorAll('.voz').forEach(e=>e.remove());const p=document.createElement('div');p.className='voz';p.setAttribute('role','status');p.innerHTML='<b></b><span class="ondas">'+'<i></i>'.repeat(28)+'</span><em>0:00</em>';
  (btn.closest('#sheet')?area:btn.closest('.washi')||area).insertAdjacentElement('beforebegin',p);return p}
-async function grabar(btn,area){const yo=rec={stop:()=>Promise.resolve()};let st;
- try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){rec=null;toast('Permite el micrófono para Ippo');return area.focus()}
+async function grabar(btn,area){let st,cancel=false,abierto;const abre=new Promise(r=>abierto=r),yo=rec={stop:()=>{cancel=true;return abre}};
+ const p=panelVoz(btn,area);p.dataset.e='abre';p.querySelector('b').textContent='Abriendo el micrófono…';micUI(btn,'abre');
+ const suelta=t=>{if(rec===yo)rec=null;micUI(btn,'off');apagado(p,t);abierto()};
+ try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){suelta('No se pudo abrir el micrófono');toast('Permite el micrófono para Ippo');return area.focus()}
+ if(cancel||!area.isConnected){st.getTracks().forEach(t=>t.stop());return suelta()}
  const AC=window.AudioContext||window.webkitAudioContext,cx=new AC(),an=cx.createAnalyser();an.fftSize=1024;cx.createMediaStreamSource(st).connect(an);cx.resume?.();
- const tipo=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t)),p=panelVoz(btn,area),bars=[...p.querySelectorAll('i')],data=new Float32Array(an.fftSize),t0=Date.now();
- let mr,voz=false,desde=0,ultima=0,piso=.01,cola=Promise.resolve(),pend=0,fallas=0,parado=false,fin;const hecho=new Promise(r=>fin=r);
- const estado=()=>{const habla=Date.now()-ultima<350;p.dataset.e=parado?'esc':habla?'voz':'sil';p.querySelector('b').textContent=fallas?'Sin señal, reintento':parado?'Escribiendo…':habla?'Te estoy oyendo':pend?'Escribiendo…':'Habla, te escucho'};
+ const tipo=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t)),bars=[...p.querySelectorAll('i')],data=new Float32Array(an.fftSize),t0=Date.now();
+ const niv=bars.map(()=>[.12,false]);let mr,voz=false,desde=0,ultima=0,piso=.01,cola=Promise.resolve(),pend=0,fallas=0,parado=false,fin;const hecho=new Promise(r=>fin=r);
+ const estado=()=>{const habla=Date.now()-ultima<350;p.dataset.e=parado?'esc':habla?'voz':'sil';p.querySelector('b').textContent=fallas?'Sin señal, reintento':parado?'Micrófono apagado · escribiendo lo último…':habla?'GRABANDO · te oigo':'GRABANDO · habla'};
  const escribe=t=>{if(!t)return;area.value=(area.value?area.value.trimEnd()+' ':'')+t;area.scrollTop=area.scrollHeight;area.dispatchEvent(new Event('input',{bubbles:true}))};
  const manda=crudo=>{pend++;cola=cola.then(async()=>{const blob=await aWav(cx,crudo);for(let n=0;n<4;n++){try{escribe(await S.voz(blob,area.value));fallas=0;pend--;return}catch(e){fallas++;await new Promise(r=>setTimeout(r,1500*(n+1)))}}pend--;fallas=0;toast('Un trozo no se escribió: repítelo')})};
  const nuevo=()=>{const partes=[],m=mr=new MediaRecorder(st,{mimeType:tipo,audioBitsPerSecond:32000});voz=false;desde=Date.now();m.ondataavailable=e=>e.data.size&&partes.push(e.data);m.onstop=()=>{if(m.voz&&partes.length)manda(new Blob(partes,{type:tipo.split(';')[0]}));if(parado)cola.then(cierra)};m.start()};
  const corta=()=>{mr.voz=voz;mr.stop()};
  const lazo=setInterval(()=>{an.getFloatTimeDomainData(data);let q=0;for(const v of data)q+=v*v;const n=Math.sqrt(q/data.length),ahora=Date.now();piso=Math.min(piso*1.01+.0001,Math.max(.003,n));const hay=n>Math.max(.014,piso*2.4);if(hay){voz=true;ultima=ahora}
-  bars.push(bars.shift());const b=bars[bars.length-1];p.querySelector('.ondas').append(b);b.style.scale=`1 ${Math.min(1,.12+n*9)}`;b.className=hay?'on':'';
+  niv.push([Math.min(1,.12+n*9),hay]);niv.shift();bars.forEach((b,i)=>{b.style.transform=`scaleY(${niv[i][0]})`;b.className=niv[i][1]?'on':''});
   const s=(ahora-t0)/1000|0;p.querySelector('em').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0');estado();
-  const largo=ahora-desde;if((voz&&largo>2200&&ahora-ultima>500)||largo>7000){corta();nuevo()}
+  const largo=ahora-desde;if((voz&&largo>1400&&ahora-ultima>380)||largo>5000){corta();nuevo()}
   if(!area.isConnected||s>600||(ahora-Math.max(ultima,t0))>45000)yo.stop()},80);
- function cierra(){clearInterval(lazo);st.getTracks().forEach(t=>t.stop());btn.classList.remove('rec');p.remove();cx.close();if(rec===yo)rec=null;area.dispatchEvent(new Event('change',{bubbles:true}));fin()}
- yo.stop=()=>{if(!parado){parado=true;clearInterval(lazo);estado();btn.classList.remove('rec');corta()}return hecho};
- nuevo();btn.classList.add('rec');navigator.vibrate?.(15)}
+ function cierra(){clearInterval(lazo);st.getTracks().forEach(t=>t.stop());micUI(btn,'off');apagado(p);cx.close();if(rec===yo)rec=null;area.dispatchEvent(new Event('change',{bubbles:true}));fin()}
+ yo.stop=()=>{if(!parado){parado=true;clearInterval(lazo);st.getAudioTracks().forEach(t=>t.enabled=true);estado();micUI(btn,'fin');navigator.vibrate?.([20,70,20]);corta()}return hecho};
+ nuevo();micUI(btn,'on');estado();navigator.vibrate?.(30);abierto()}
 /* cada trozo va como WAV de 16 kHz: se entiende igual venga de Android o del iPad */
 async function aWav(cx,blob){try{const d=await cx.decodeAudioData(await blob.arrayBuffer()),x=d.getChannelData(0),paso=d.sampleRate/16000,n=Math.floor(x.length/paso),v=new DataView(new ArrayBuffer(44+n*2)),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
  for(let i=0;i<n;i++){const a=Math.floor(i*paso),b=Math.max(a+1,Math.floor((i+1)*paso));let t=0;for(let j=a;j<b;j++)t+=x[j]||0;v.setInt16(44+i*2,Math.max(-1,Math.min(1,t/(b-a)))*32767,true)}return new Blob([v.buffer],{type:'audio/wav'})}catch(e){return blob}}
 /* sin conexión con Notion: el dictado del propio navegador */
 function dictaNav(btn,area){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const kb=()=>{area.focus();toast('Usa el micrófono del teclado')};if(!SR)return kb();
- let fin=false,r,listo;const p=panelVoz(btn,area),hecho=new Promise(x=>listo=x),yo=rec={stop:()=>{fin=true;r.stop();return hecho}};p.querySelector('.ondas').remove();p.querySelector('em').remove();p.querySelector('b').textContent='Te escucho';
+ let fin=false,r,listo;const p=panelVoz(btn,area),hecho=new Promise(x=>listo=x),yo=rec={stop:()=>{fin=true;r.stop();return hecho}};p.querySelector('.ondas').remove();p.querySelector('em').remove();p.querySelector('b').textContent='GRABANDO · habla';p.dataset.e='voz';
  const oye=()=>{const base=area.value?area.value.trimEnd()+' ':'';let algo=false,mal=false;r=new SR;r.lang='es-PE';r.interimResults=true;r.continuous=OS!=='android';
   r.onresult=e=>{algo=true;area.value=base+[...e.results].map(r=>r[0].transcript).join(' ');area.scrollTop=area.scrollHeight;area.dispatchEvent(new Event('input',{bubbles:true}))};
   r.onerror=e=>{if(e.error==='no-speech')return;mal=true;if(e.error!=='aborted')kb()};
-  r.onend=()=>{if(algo&&!mal&&!fin&&area.isConnected&&!document.hidden){try{return oye()}catch(e){}}btn.classList.remove('rec');p.remove();rec=null;area.dispatchEvent(new Event('change',{bubbles:true}));listo()};r.start()};
- try{oye();btn.classList.add('rec')}catch(e){rec=null;p.remove();kb()}}
+  r.onend=()=>{if(algo&&!mal&&!fin&&area.isConnected&&!document.hidden){try{return oye()}catch(e){}}micUI(btn,'off');apagado(p);rec=null;area.dispatchEvent(new Event('change',{bubbles:true}));listo()};r.start()};
+ try{oye();micUI(btn,'on')}catch(e){rec=null;p.remove();kb()}}
 /* fechas habladas: hoy, mañana, el lunes, el 5 de enero */
 const DN=['lunes','martes','mi[eé]rcoles','jueves','viernes','s[aá]bado','domingo'],RR=['MO','TU','WE','TH','FR','SA','SU'],MN=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','sep?tiembre','octubre','noviembre','diciembre'],DD=`(${DN.join('|')})s?`;
 const dnum=w=>DN.findIndex(x=>new RegExp('^'+x+'s?$','i').test(w)),wd=f=>(D(f).getDay()+6)%7;
@@ -401,20 +435,20 @@ function report(){clearInterval(timer);const x=hab(T.id);T.real=real();T.end=0;k
 function saveReport(el){const x=hab(T.id),txt=$('txt').value.trim(),min=T.real||0,bk=x.id==='libro';let pg=0,t=bk&&$('bt').value.trim();
  if(bk){pg=+$('pp').value||+(txt.match(/(\d+)\s*(p[aá]g|hojas)/i)||[])[1]||0;const b=get('book',{}),row=S.habitRow()||{};if(t!==(b.t||'')){b.t=t;set('book',b)}
   if(pg||min)S.day({...(pg?{'📖 Páginas':(row['📖 Páginas']||0)+pg}:{}),...(min?{'⏱ Minutos lectura':(row['⏱ Minutos lectura']||0)+min}:{})})}
- S.log({...ficha(x.id),min},[pg?pg+' páginas.':'',txt].filter(Boolean).join(' '));if(txt)sube(x.id,'v');set('borrador',null);mark(x.id,true,el,min?{min}:{});T=null;close();
+ S.log({...ficha(x.id),min},[pg?pg+' páginas.':'',txt].filter(Boolean).join(' '));if(txt)sube(x.id,'v');set('borrador',null);mark(x.id,true,el,min?{min,ya:1}:{ya:1});T=null;close();
  if(!S.on)toast('Guardado en este equipo');else if(!allDone())toast(txt?'Guardado en tu Notion 済':bk&&(min||pg)?`Lectura guardada · ${[min&&min+' min',pg&&pg+' págs'].filter(Boolean).join(' · ')}`:'¡いいね! Hecho')}
 
 /* ---------- sección de cada actividad: apps, tiempo, voz y foto. Lo demás vive en Notion ---------- */
 const GUIA='44236afd868581858d0fffba348c749f',BITA='44236afd8685812984d6e71b88ecb441';
 const CUENTA={gym:'«Hice pecho, 3 vueltas. Vi un video de tal canal. Me costó…»',gestion:'«Leí Gestión de hoy en Folio. Lo más importante fue…»',libro:'«Leí 20 páginas. Entendí que…»',espiritu:'«Leí… Me quedo con…»',ingles:'«Practiqué… Me costó decir…»',japones:'«Practiqué… Me costó decir…»',sueno:'«Me costó dormir porque…»'};
-const ACT={espiritu:'🙏 Espíritu',ingles:'🗣️ Inglés',japones:'🇯🇵 Japonés',gestion:'📰 Periódicos',libro:'📕 Lectura',sueno:'😴 Dormir'};
+const ACT={espiritu:'🙏 Espíritu',ingles:'🗣️ Inglés',japones:'🇯🇵 Japonés',gestion:'📰 Periódicos',libro:'📕 Lectura',sueno:'😴 Dormir',agua:'💧 Agua'};
 let sec=get('sec','gym');
 /* [icono, nombre, enlace, detalle] */
 function appsOf(id){const x=hab(id),t=rutina()[0].toLowerCase(),mus=id==='gym'?[]:musicaDe(id).map(([,n,u])=>['spotify',n,u,'Spotify']);
  const L=id==='gym'?enGym()?[['hevy','Hevy',store('com.hevy','1458862350'),'Anota pesos y series'],['fitify','Fitify',store('com.fitifyworkouts.bodyweight.workoutapp','1463386686'),'Planes por músculo'],['fitia','Fitia',store('com.nutrition.technologies.Fitia','1448277011'),'Comida y calorías'],['youtube','Videos',yts(t+' rutina en máquinas gym'),cap(t)+' con máquinas']]
    :[['fitify','Fitify',store('com.fitifyworkouts.bodyweight.workoutapp','1463386686'),'Planes por músculo'],['nike','Nike Training',store('com.nike.ntc','301521403'),'Rutinas guiadas gratis'],['casa','Ejercicios en casa',store('homeworkout.homeworkouts.noequipment','1313192037'),'Sin equipo'],['abs','Abdominales',store('sixpack.sixpackabs.absworkout','1338655056'),'Planes de 30 días'],['fitia','Fitia',store('com.nutrition.technologies.Fitia','1448277011'),'Comida y calorías'],['youtube','Videos',yts('Sergio Peinado rutina '+t+' en casa'),cap(t)+' en casa']]
   :id==='sueno'?[['youtube','Lluvia para dormir',yts('lluvia para dormir pantalla negra'),'Con la pantalla negra'],['spotify','Música tranquila','https://open.spotify.com/search/dormir','Spotify']]
-  :id==='libro'?[['📚','Mis libros',WEB+'biblioteca.html','Tus PDF'],['claude','Pregúntale a Claude','https://claude.ai/new','Lo que no entiendas']]
+  :id==='libro'?[['libros','Mis libros',WEB+'biblioteca.html','Tus PDF'],['claude','Pregúntale a Claude','https://claude.ai/new','Lo que no entiendas']]
   :id==='gestion'?[['folio','Folio',PAPERS[0].url,'Tus periódicos en PDF']]
   :(x.links||[]).map(([i,n,u,d])=>[{'▶️':'youtube','🎵':'youtube','🪷':'youtube','🦉':'duolingo','🌸':'renshuu','💬':'chatgpt'}[i]||i,n,u,d||(/youtu/.test(u)?'YouTube':'')]);
  return[...L,...mus,...(get('apps',{})[id]||[])]}
@@ -423,10 +457,10 @@ const usadas=id=>delDia('usa')[id]||[];
 const borrador=id=>{const b=get('borrador',null);return b&&b.id===id&&b.d===TODAY?b.t:''};
 const sube=(id,k)=>{const o=delDia('cont');o[id]={...o[id],[k]:(o[id]?.[k]||0)+1};set('cont',o)};
 /* lo que identifica la fila de hoy en la Bitácora de Notion */
-const ficha=id=>{const x=hab(id),g=id==='gym',te=g?rutina()[0]:id==='libro'?get('book',{}).t||'':'';return{clave:TODAY+'|'+id,n:te||x.n,act:g?(enGym()?'🏋️ Gym':'🏠 Ejercicio en casa'):ACT[id],f:TODAY,tema:te,usa:usadas(id).join(', ')}};
+const ficha=id=>{const x=hab(id),g=id==='gym',te=g?MNOM[muscHoy()]||rutina()[0]:id==='libro'?get('book',{}).t||'':'';return{clave:TODAY+'|'+id,n:te||x.n,act:g?(enGym()?'🏋️ Gym':'🏠 Ejercicio en casa'):ACT[id],f:TODAY,tema:te,usa:usadas(id).join(', ')}};
 function usar(n,on){const L=usadas(sec),had=L.includes(n);if(had===on)return;const o=delDia('usa');o[sec]=on?[...L,n]:L.filter(v=>v!==n);set('usa',o);S.log(ficha(sec))}
 const dormiria=()=>{const w=agenda(plus(1)).find(i=>i.k==='gym')?.at??300;return(w-NOW2()+1440)%1440};
-const LOGO=['youtube','spotify','duolingo','claude','chatgpt','notion','calendar','hevy','nike','casa','abs','biblia','renshuu','fitia','folio','fitify'];
+const LOGO=['youtube','spotify','duolingo','claude','chatgpt','notion','calendar','hevy','nike','casa','abs','biblia','renshuu','fitia','folio','fitify','alabanza','meditar','profesor','youglish','libros'];
 const icono=k=>LOGO.includes(k)?`<img class="lg" src="img/ic/app-${k}.webp" alt="">`:`<i>${em('>'+esc(k)).slice(1)}</i>`;
 function seccion(){const x=hab(sec);if(!x)return go('habitos');const id=sec,g=id==='gym',on=isOn(id),mine=T?.id===id,run=mine&&T.end,it=agenda().find(i=>i.k===id),U=usadas(id),c=delDia('cont')[id]||{},s=id==='sueno';
  $('secj').textContent=x.j;$('secn').textContent=g&&enGym()?'Gym':x.n;put('sech',it?.at==null?'':`${hhmm(it.at)} · ${durT(it.min||0)}`);$('sech').dataset.id=it?.clave||'';
@@ -444,7 +478,7 @@ async function fichaLista(x,texto){const paso=(n,t,d)=>`<p class="paso ${n}"><i>
  const pinta=(o,j)=>{const e=$('regi');if(!e)return;e.innerHTML=paso('ok','Tus palabras están en Notion','Bitácora, ficha de hoy')+(o==='va'?paso('va','Ordenando lo que contaste…'):j?paso('ok','Ordenado')+`<div class="ficha"><h3>${esc(j.resumen)}</h3><ul>${j.hice.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>${j.mejorar?`<p><b>Para mejorar</b>${esc(j.mejorar)}</p>`:''}</div>`:paso('','Se ordenará solo más tarde'))+paso('','Claude completa la ficha','Fotos y correcciones: 4:40, 12:40 y 21:40')};
  sheet(`<h2>Guardado</h2><div id="regi"></div><a class="big ver" href="${NP(BITA)}" target="_blank" rel="noopener">Ver mi bitácora en Notion</a><button class="ghost" data-a="cerrarhoja">Listo</button>`);pinta('va');
  let j=null;try{S.log(x,texto);j=await S.ordenar(x)}catch(e){}pinta('fin',j&&j.resumen?j:null);render()}
-function contar(){sheet(`<h2>Cuéntame</h2><button class="round" data-a="mic" data-for="txt" aria-label="Hablar">🎙</button><textarea id="txt" class="cuenta" placeholder="${esc(CUENTA[sec])}">${esc(borrador(sec))}</textarea><p class="t">Toca 🎙 para parar.</p><button class="big" data-a="contado">Guardar en mi Notion</button>`);dictate($('sheet').querySelector('.round'),$('txt'))}
+function contar(){sheet(`<h2>Cuéntame</h2><button class="round" data-a="mic" data-for="txt" aria-label="Hablar">🎙</button><textarea id="txt" class="cuenta" placeholder="${esc(CUENTA[sec])}">${esc(borrador(sec))}</textarea><p class="t">El mismo botón empieza y termina.</p><button class="big" data-a="contado">Guardar en mi Notion</button>`);}
 
 /* foto: se achica (Notion gratis acepta 5 MB) y se guarda en la página de hoy o de la sesión */
 async function shrink(f,max=2000,q=.86,type='image/jpeg'){const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c}
@@ -492,9 +526,9 @@ document.addEventListener('click',e=>{if(e.target.id==='veil')return close();if(
  masapp(){sheet('<h2>Añadir a esta sección</h2><p class="t">Una app, un canal o un video que te sirva.</p><form class="set" id="af"><input id="an" placeholder="Nombre" maxlength="24"><input id="au" type="url" placeholder="Pega el enlace"><button class="big" style="display:block;text-align:center">Añadir</button></form>')},
  contado(){const x=$('txt').value.trim();if(!x)return toast('Primero cuéntame algo');sube(sec,'v');set('borrador',null);fichaLista(ficha(sec),x)},cerrarhoja(){close();render()},musc(){musc=d.m;render()},
  play(){const b=$('sheet').querySelector('[data-a=play]');clearInterval(timer);if(T.end){pausa();b.textContent='▶ Seguir'}else{corre();timer=setInterval(clk,250);b.textContent='❚❚ Pausa'}clk()},
- listo(){if(view==='seccion'&&!$('clk')){if(sec==='sueno'){const on=!isOn(sec);mark(sec,on,t);if(on){S.log({...ficha(sec),min:Math.min(dormiria(),420)});toast('Descansa. おやすみ 🌙')}return render()}if(T?.id!==sec)T=nuevoT(sec)}paso();report()},guardar(){saveReport(t)},
+ listo(){if(view==='seccion'&&!$('clk')){if(sec==='sueno'){const on=!isOn(sec);mark(sec,on,t,{ya:1});if(on){S.log({...ficha(sec),min:Math.min(dormiria(),420)});toast('Descansa. おやすみ 🌙')}return render()}if(T?.id!==sec)T=nuevoT(sec)}paso();report()},guardar(){saveReport(t)},
  tick(){const id=d.id,on=!isOn(id);if(id==='agua')set('agua-'+TODAY,on?8:0);const c=t.closest('.h');mark(id,on,t);render();if(on)$('habs').children[HABS.findIndex(h=>h.id===id)]?.classList.add('pop')},
- agua(){const n=water();if(n>=8)return toast('¡Los 8 vasos! 💧');set('agua-'+TODAY,n+1);if(n+1===8)mark('agua',true,t);render();toast(`💧 ${n+1} de 8`)},
+ agua(){const n=water();if(n>=8)return toast('¡Los 8 vasos! 💧');set('agua-'+TODAY,n+1);anotaAgua(n+1);if(n+1===8)mark('agua',true,t,{ya:1});render();toast(`💧 ${n+1} de 8${S.on?' · anotado':''}`)},
  voz(){sheet('<button class="round" data-a="mic" data-for="txt" aria-label="Dictar">🎙</button><textarea id="txt" data-prev="1" placeholder="«Comprar arroz y huevos; mañana lavar ropa»"></textarea><div class="tags" id="tags"></div><button class="big" data-a="pegar">Pegar en la pizarra</button>')},
  mic(){dictate(t,$(d.for))},
  pegar(){const L=parse($('txt').value);if(!L.length)return toast('Dicta o escribe algo');L.forEach(addNote);list=L[0].l;set('list',list);close()},
@@ -505,6 +539,7 @@ document.addEventListener('click',e=>{if(e.target.id==='veil')return close();if(
  dia(){openDia()},dver(){openDia(sel)},mesver(){const s=dday;calendar();if(s!==TODAY){sel=s;mon=s.slice(0,8)+'01';paintCal()}},dday(){dday=d.f;const e=$('dlist');e._h='';paintDia();if(!still)e.animate([{transform:'perspective(900px) rotateX(-14deg)',opacity:.3},{transform:'none',opacity:1}],{duration:260,easing:'ease-out'});S.loadDia(dday)},
  dedit(){if(ditem(d.id)?.kind==='b'){list='compras';closeCal();go('pizarra')}else{ed=d.id;editDia()}},dtick(){const i=ditem(d.id);if(i)setHecho(i,!i.hecho);render();if(i&&!i.hecho){const e=[...document.querySelectorAll('.di.ok')].find(e=>e.dataset.id===d.id);e?.classList.add('pop');navigator.vibrate?.(15)}},
  dh15(){const i=ditem(ed);setHora(i,(i.at??NOW2())+ +d.d);editDia()},dm5(){const i=ditem(ed);setHora(i,i.at,Math.max(5,Math.min(600,(i.min||0)+ +d.d)));editDia()},dsiempre(){const i=ditem(ed);S.saveDia([{clave:'base|'+bkey(i.k),n:i.n,tipo:TIPO.base,f:stampOf('2000-01-01',i.at),min:i.min,hecho:false}]);toast(`Todos los días a las ${hhmm(i.at)}`);editDia()},
+ donde(){donde(d.id)},
  dhecho(){const i=ditem(ed),fut=i.day===TODAY&&(i.at==null||i.at>NOW2());setHecho(i,!i.hecho,!i.hecho&&!fut?i.f:null);close();toast(i.hecho?'De vuelta a la lista':'¡Hecho! 済')},
  rm(){const s=+d.d;T.real=Math.max(1,Math.min(480,s>0?(Math.floor(T.real/5)+1)*5:(Math.ceil(T.real/5)-1)*5));$('rmv').textContent=T.real;navigator.vibrate?.(5)},
  lugar(){const en=view==='seccion'&&$('koyomi').hidden,i=en?agenda().find(i=>i.k==='gym'):ditem(ed),g=!!d.g;if(!i||esGym(i.n)===g)return;const b=hMin(i.h),min=g?(i.min===b?60:i.min):(i.min===60?b:i.min);S.saveDia([rowOfDia(i,{n:g?'Gym':'Ejercicio',min})]);navigator.vibrate?.(5);if(en)render();else editDia()},
@@ -554,7 +589,8 @@ const drop=()=>{if(!sw)return;const{dx,on}=sw,el=$(view);sw=null;if(!on)return;c
 M.addEventListener('touchend',drop);M.addEventListener('touchcancel',drop);
 
 /* ---------- arranque ---------- */
-S.onChange(()=>{const a=document.activeElement;if(!$('koyomi').hidden){leaves();paintDia();if($('grid'))paintCal();return syncDia()}if(!a?.matches('#ptxt,#tom,#best'))render()});
+/* varios cambios seguidos = un solo repintado */
+let ocT=0;S.onChange(()=>{clearTimeout(ocT);ocT=setTimeout(()=>{const a=document.activeElement;if(!$('koyomi').hidden){leaves();paintDia();if($('grid'))paintCal();return syncDia()}if(!a?.matches('#ptxt,#tom,#best'))render()},120)});
 go('inicio');weather();S.history();
 setInterval(()=>{if(document.hidden)return;if(S.today()!==TODAY&&!T&&$('veil').hidden)return location.reload();if(view==='inicio'||view==='seccion'&&sec==='sueno')render()},60000);
 setInterval(()=>{if(!document.hidden)weather()},9e5);

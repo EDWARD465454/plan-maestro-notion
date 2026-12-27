@@ -212,7 +212,7 @@ let fl='0';function weather(t){const busy=sky!=='clear'||hot()||light==='noche';
 
 let seen=true,last=0,follow=false;new IntersectionObserver(e=>seen=e[0].isIntersecting,{threshold:.25}).observe(box);
 let wt=0;const covered=()=>['veil','koyomi'].some(i=>$(i)&&!$(i).hidden);
-function loop(t){requestAnimationFrame(loop);if(document.hidden||!seen||!key||!box.offsetParent||covered())return;const m=moving();if(t-last<(m?7:50))return;const dt=Math.min(100,t-last);last=t;
+function loop(t){requestAnimationFrame(loop);if(document.hidden||!seen||!key||!box.offsetParent||covered())return;const m=moving();if(t-last<(m?15:66))return;const dt=Math.min(100,t-last);last=t;
  if(m)still0=performance.now();inertia(dt);if(t-wt>=48){wt=t;weather(t)}paint(still?0:dt)}
 
 const api=window.ippo3d={

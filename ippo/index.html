@@ -228,7 +228,7 @@ button.now{width:100%;text-align:left;color:inherit}.now img{width:72px;height:7
 @media(min-width:700px) and (orientation:landscape){#habs{grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)!important}#habs .h:last-child{grid-column:span 2}}
 /* iconos: logos reales de cada app y dibujos 3D (una sola imagen con todos) */
 #hanko{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;justify-items:center}.lk span>e-m{width:34px;height:34px;background-size:auto 34px;background-position-x:calc(var(--x)*-34px)}
-e-m{display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;background:url(img/ic/iconos.webp) calc(var(--x)*-1.3em) 0/auto 1.3em no-repeat;filter:drop-shadow(0 1px 1px #0003)}
+e-m{display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;background:url(img/ic/iconos.webp) calc(var(--x)*-1.3em) 0/auto 1.3em no-repeat}
 .lg{width:42px;height:42px;border-radius:12px;flex:none;object-fit:cover;box-shadow:0 0 0 1px #0000001a,0 2px 5px #0002}.guia .lg{width:38px;height:38px;border-radius:10px}.lk .lg{width:36px;height:36px;border-radius:10px;display:block}
 .ap i{width:42px;height:42px;border-radius:12px;font-size:25px}.ap a{min-height:52px}.grab button:not(.hab):not(.ok){font-size:27px}.grab .hab{font-size:18px}.moods span,.now i{line-height:1}
 @media(prefers-color-scheme:dark){.lg{box-shadow:0 0 0 1px #ffffff22}.now .md{color:var(--ink)}}
@@ -295,6 +295,31 @@ e-m{display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;backgrou
 .ficha{margin-left:36px;padding:10px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);animation:sube2 .35s backwards}.ficha h3{font-size:15px;line-height:1.3}.ficha ul{margin:6px 0 0 16px;font-size:14px}.ficha p{margin-top:8px;font-size:14px;border-left:3px solid #b0851f;padding-left:8px}.ficha p b{display:block;font-size:12px;color:#b0851f}
 a.ver{display:grid;place-content:center;text-decoration:none;font-size:16px}#sheet>.ghost{color:var(--ink)}
 @media(prefers-color-scheme:dark){.note,.course,#plan,.ema,.washi textarea{color:#2a2620}.paper{color:#1f2740}}
+
+/* micrófono: un botón con nombre, y se ve claro si está grabando */
+.round[data-a=mic],#programar .round[data-a=mic]{width:auto;min-width:230px;height:66px;border-radius:33px;padding:0 24px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:26px}
+.round[data-a=mic]:not(.rec):not(.espera)::after{content:'Empezar a grabar';font-size:17px;font-weight:700}
+.round[data-a=mic].rec,.round[data-a=mic].espera,[data-a=mic].rec,[data-a=mic].espera{font-size:18px;font-weight:800}
+[data-a=mic] s{display:inline-block;width:18px;height:18px;border-radius:4px;background:currentColor;margin-right:9px;vertical-align:-3px}
+.round.rec{animation:none;outline:5px solid #e0473a66;outline-offset:3px}
+[data-a=mic].rec{background:#c4281c;color:#fff}[data-a=mic].espera{opacity:.75}
+.voz[data-e=voz],.voz[data-e=sil]{background:#c4281c;border-color:#c4281c;color:#fff}.voz[data-e=voz] b,.voz[data-e=sil] b{color:#fff}.voz[data-e=voz] em,.voz[data-e=sil] em{color:#fff}
+.voz[data-e=voz] b::before,.voz[data-e=sil] b::before{content:'●';margin-right:7px;animation:vlate 1s infinite}@keyframes vlate{50%{opacity:.25}}
+.voz[data-e=voz] .ondas i,.voz[data-e=sil] .ondas i{background:#ffffff66}.voz[data-e=voz] .ondas i.on,.voz[data-e=sil] .ondas i.on{background:#fff}
+.voz[data-e=off]{border-style:dashed}.voz[data-e=off] b{color:var(--soft)}
+.voz .ondas i{transform:scaleY(.12);scale:none;transition:transform .08s linear}
+/* sin lag: después de entrar, repintar no vuelve a animar */
+body.quieto .s>*,body.quieto .ej,body.quieto .ficha{animation:none}
+button,a{touch-action:manipulation}
+.ficha.quedo{margin:0 0 4px}.ficha.quedo p{margin:2px 0}
+/* recibo de lo completado */
+#recibo{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;z-index:12;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px -14px #000a;animation:rsube .22s ease-out}
+#recibo span{flex:1;min-width:0}#recibo b,#recibo small{display:block}#recibo small{color:var(--soft);font-size:12px}#recibo em,.regi em{font-style:normal;color:var(--aka);font-weight:700;font-size:13px}
+#recibo>i{width:22px;height:22px;border-radius:50%;flex:none;border:3px solid var(--line);border-top-color:var(--aka);animation:gira2 .7s linear infinite}
+#recibo>i.ok{animation:none;border:0;background:var(--ok)}#recibo>i.ok::after{content:'✓';color:#fff;display:block;text-align:center;font:700 14px/22px sans-serif;font-style:normal}
+#recibo>i.mal{animation:none;border-color:var(--aka)}@keyframes gira2{to{rotate:360deg}}@keyframes rsube{from{transform:translateY(16px);opacity:0}}
+body.conrecibo #toast{bottom:160px}
+.regi{display:flex;flex-direction:column;gap:12px}.regi a.paso{display:flex;text-decoration:none;color:inherit;align-items:center}.regi a.paso span{flex:1}.regi a.paso.mal i{border-color:var(--aka)}
 </style></head><body data-view="inicio">
 <div id="portada" aria-hidden="true"><i></i><img src="img/icon-gato.webp" alt=""><b>一歩</b><span>Un paso a la vez</span></div>
 <main>
@@ -328,4 +353,4 @@ a.ver{display:grid;place-content:center;text-decoration:none;font-size:16px}#she
 <div id="koyomi" hidden></div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status"></div>
-<script src="sync.js?v=9a625282"></script><script src="app.js?v=9a625282"></script><script src="scene.js?v=9a625282"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>
+<script src="sync.js?v=dc6e2050"></script><script src="app.js?v=dc6e2050"></script><script src="scene.js?v=dc6e2050"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})</script></body></html>
