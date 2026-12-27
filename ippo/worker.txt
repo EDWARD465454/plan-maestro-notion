@@ -122,6 +122,11 @@ async function foto(req, id) {
 const ORDENAR = '🎙 Por ordenar', parrafo = t => ({ object: 'block', type: 'paragraph', paragraph: { rich_text: [{ text: { content: t } }] } });
 // una fila por ejercicio en «DB — Series»: solo lo que marcaste o dijiste
 const MUSCULOS = ['Pecho', 'Espalda', 'Piernas', 'Glúteos', 'Hombros', 'Bíceps', 'Tríceps', 'Abdomen', 'Bicicleta y cardio'];
+// imagen de referencia en «Foto»; tu foto real la reemplaza
+const IMG = ORIGIN + '/plan-maestro-notion/ippo/img/';
+const TARJETA = { gym: 'gym', espiritu: 'mente', ingles: 'ingles', japones: 'japones', gestion: 'gestion', libro: 'libro', agua: 'agua', sueno: 'cierre' };
+const POR_MUSCULO = { Pecho: 'Pushups', Espalda: 'One-Arm_Dumbbell_Row', Piernas: 'Bodyweight_Squat', 'Glúteos': 'Butt_Lift_Bridge', Hombros: 'Dumbbell_Shoulder_Press', 'Bíceps': 'Hammer_Curls', 'Tríceps': 'Bench_Dips', Abdomen: 'Crunches', 'Bicicleta y cardio': 'Air_Bike' };
+const referencia = ruta => ({ files: [{ type: 'external', name: 'referencia.webp', external: { url: IMG + ruta + '.webp' } }] });
 async function series(pagina, dia, lista) {
   try {
     const filas = await query('s', { property: 'Clave', rich_text: { starts_with: dia + '|gym|' } });
@@ -133,7 +138,10 @@ async function series(pagina, dia, lista) {
       const p = { ...(MUSCULOS.includes(e.m) ? { 'Músculo': e.m } : {}), ...Object.fromEntries([['Vueltas', e.vueltas], ['Repeticiones', e.reps], ['Segundos', e.seg], ['Carga kg', e.kg]].filter(([, v]) => num(v)).map(([k, v]) => [k, num(v)])) };
       const ya = filas.find(f => String(f.Registro).toLowerCase() === nombre.toLowerCase());
       if (ya) await notion('pages/' + ya.url, 'PATCH', { properties: await props('s', { ...p, ...(e.ok === false ? { Completada: '__NO__' } : { Completada: '__YES__' }) }) });
-      else if (e.ok !== false) await create('s', await props('s', { ...p, Registro: nombre, 'date:Fecha:start': dia, 'Bitácora': [pagina], Clave: `${dia}|gym|${++n}`, Completada: '__YES__' }));
+      else if (e.ok !== false) {
+        const img = /^[\w-]+$/.test(e.img || '') ? e.img : POR_MUSCULO[e.m];
+        await create('s', { ...await props('s', { ...p, Registro: nombre, 'date:Fecha:start': dia, 'Bitácora': [pagina], Clave: `${dia}|gym|${++n}`, Completada: '__YES__' }), ...(img ? { Foto: referencia('ej/' + img) } : {}) });
+      }
     }
   } catch (err) { console.log('series', String(err?.message || err)); }
 }
@@ -146,7 +154,7 @@ async function bitacora(b) {
   // cada ficha queda dentro de su día en «Hábitos de cada día»
   if (!r?.['Día']?.length) { const d = (await query('h', { property: 'Fecha', date: { equals: b.clave.slice(0, 10) } }).catch(() => []))[0]; if (d) p['Día'] = [d.url]; }
   if (!r) {
-    const page = await notion('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: DS.b }, properties: await props('b', { ...p, Clave: b.clave, 'date:Fecha:start': b.clave.slice(0, 10), Estado: '📝 Registrado' }), children: [{ object: 'block', type: 'heading_3', heading_3: { rich_text: [{ text: { content: '🎙 Mis palabras y fotos' } }] } }] });
+    const page = await notion('pages', 'POST', { parent: { type: 'data_source_id', data_source_id: DS.b }, properties: { ...await props('b', { ...p, Clave: b.clave, 'date:Fecha:start': b.clave.slice(0, 10), Estado: '📝 Registrado' }), ...(TARJETA[b.clave.split('|')[1]] ? { Foto: referencia('room/card-' + TARJETA[b.clave.split('|')[1]]) } : {}) }, children: [{ object: 'block', type: 'heading_3', heading_3: { rich_text: [{ text: { content: '🎙 Mis palabras y fotos' } }] } }] });
     r = { url: page.id };
   } else await notion('pages/' + r.url, 'PATCH', { properties: await props('b', p) });
   if (texto && (!envio || r['Envío'] !== envio)) { // repetir el envío no duplica el texto

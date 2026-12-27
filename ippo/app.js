@@ -461,7 +461,7 @@ const sube=(id,k)=>{const o=delDia('cont');o[id]={...o[id],[k]:(o[id]?.[k]||0)+1
 /* lo que identifica la fila de hoy en la Bitácora de Notion */
 /* ejercicios marcados con ✓ (las apps no cuentan) y su músculo */
 const musculoDe=(k,n)=>k==='brazos'?(/curl|b[ií]ceps/i.test(n)?'Bíceps':'Tríceps'):MNOM[k];
-const delMusculo=n=>{const k=Object.keys(MUS).find(k=>[...MUS[k].casa,...MUS[k].gym].some(x=>x[0]===n));return k?{n,m:musculoDe(k,n)}:null};
+const delMusculo=n=>{const k=Object.keys(MUS).find(k=>[...MUS[k].casa,...MUS[k].gym].some(x=>x[0]===n));return k?{n,m:musculoDe(k,n),img:[...MUS[k].casa,...MUS[k].gym].find(x=>x[0]===n)[2]}:null};
 const ficha=id=>{if(id==='agua')return{clave:TODAY+'|agua',n:`Agua: ${water()} de 8 vasos`,act:ACT.agua,f:TODAY,vasos:water()};const x=hab(id),g=id==='gym',te=g?MNOM[muscHoy()]||rutina()[0]:id==='libro'?get('book',{}).t||'':'';return{clave:TODAY+'|'+id,n:te||x.n,act:g?(enGym()?'🏋️ Gym':'🏠 Ejercicio en casa'):ACT[id],f:TODAY,tema:te,usa:usadas(id).join(', '),...(g?{ejercicios:usadas(id).map(delMusculo).filter(Boolean)}:{})}};
 function usar(n,on){const L=usadas(sec),had=L.includes(n);if(had===on)return;const o=delDia('usa');o[sec]=on?[...L,n]:L.filter(v=>v!==n);set('usa',o);const f=ficha(sec),q=!on&&sec==='gym'&&delMusculo(n);S.log(q?{...f,ejercicios:[...f.ejercicios,{...q,ok:false}]}:f)}
 const dormiria=()=>{const w=agenda(plus(1)).find(i=>i.k==='gym')?.at??300;return(w-NOW2()+1440)%1440};
@@ -597,6 +597,8 @@ M.addEventListener('touchend',drop);M.addEventListener('touchcancel',drop);
 /* varios cambios seguidos = un solo repintado */
 let ocT=0;S.onChange(()=>{clearTimeout(ocT);ocT=setTimeout(()=>{const a=document.activeElement;if(!$('koyomi').hidden){leaves();paintDia();if($('grid'))paintCal();return syncDia()}if(!a?.matches('#ptxt,#tom,#best'))render()},120)});
 go('inicio');weather();S.history();
+/* las tarjetas se preparan antes de abrir Hábitos, para que entre sin tirones */
+const HD=[];setTimeout(()=>HABS.forEach(h=>{const i=new Image;i.src=`img/room/card-${h.room}${HAT}.webp`;i.decode?.().catch(()=>{});HD.push(i)}),700);
 setInterval(()=>{if(document.hidden)return;if(S.today()!==TODAY&&!T&&$('veil').hidden)return location.reload();if(view==='inicio'||view==='seccion'&&sec==='sueno')render()},60000);
 setInterval(()=>{if(!document.hidden)weather()},9e5);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(S.today()!==TODAY&&!T)location.reload();else{clk();if(view==='inicio'||view==='seccion')render()}}});
